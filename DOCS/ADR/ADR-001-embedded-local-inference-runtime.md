@@ -45,5 +45,5 @@ talk to the engine directly.
 
 - One ~39 MB engine download (once) plus the chosen model; no other prerequisites.
 - Windows x64 only for the built-in engine (the catalog has one engine entry). Other platforms need another catalog entry or runtime.
-- Measured on the development laptop (RTX 4060 Laptop GPU, 8 GB): the Fast model loads in ~2.2 s and generates ~138 tokens/s
+- Measured on the development laptop (RTX 4060 Laptop GPU, 8 GB): the Fast model loads in ~1.9 s and generates 122–130 tokens/s
   (see `DOCS/evidence/E2E_RESULTS.md`).

@@ -407,6 +407,8 @@ public sealed class OpenAiCompatTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
         res = await _h.Client.SendAsync(_h.Device(HttpMethod.Post, "/v1/chat/completions", _token, new { messages = new[] { new { role = "tool", content = "x" } } }));
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        res = await _h.Client.SendAsync(_h.Device(HttpMethod.Post, "/v1/chat/completions", _token, new { messages = new[] { new { role = "user", content = "x" } }, temperature = 5 }));
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
 
         var settings = (await _h.AdminJsonAsync(HttpMethod.Get, "/api/admin/settings"))["settings"]!.AsObject();
         settings["openAiApiEnabled"] = false;

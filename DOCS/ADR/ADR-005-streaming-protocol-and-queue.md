@@ -41,5 +41,5 @@ reloads the engine with the new slot count.
 
 - Browsers use `fetch()` + `ReadableStream` (EventSource cannot POST or send headers). The OpenAI endpoint uses the OpenAI chunk format
   (`data: {...}` … `data: [DONE]`) on the same pipeline.
-- Measured: 109 token events spread over 0.78 s for a short answer; with two devices at once the second received `queued` position 1 and
+- Measured: 109 token events spread over 0.82–0.86 s for a short answer; with two devices at once the second received `queued` position 1 and
   was answered right after the first.

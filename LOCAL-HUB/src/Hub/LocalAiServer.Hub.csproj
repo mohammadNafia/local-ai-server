@@ -14,6 +14,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- the dashboard + device client (DASHBOARD build) must ship next to LocalAIServer.exe; a referenced web project's wwwroot is not
+         published automatically (it is treated as static web assets), so it is listed explicitly -->
+    <Content Include="..\..\..\BACKEND\src\Api\wwwroot\**" Link="wwwroot\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\..\..\BACKEND\src\Api\LocalAiServer.Api.csproj" />
   </ItemGroup>

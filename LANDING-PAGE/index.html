@@ -279,16 +279,17 @@ print(reply.choices[0].message.content)</code></pre>
         <p class="section-lead">From the real end-to-end test (real server, real model, real clients — no mocks) on the development laptop:
           Intel Core i7-13650HX, 16 GB RAM, NVIDIA GeForce RTX 4060 Laptop GPU (8 GB), Fast model (Qwen3.5 2B Q4_K_M), Windows 11.</p>
         <dl class="stats">
-          <div><dt>Generation speed</dt><dd>~138 <span>tokens/s</span></dd></div>
-          <div><dt>Time to first token</dt><dd>52 <span>ms</span></dd></div>
-          <div><dt>Model load (GPU)</dt><dd>2.2 <span>s</span></dd></div>
-          <div><dt>Engine crash → back online</dt><dd>3.8 <span>s</span></dd></div>
-          <div><dt>End-to-end test steps</dt><dd>16/16 <span>passed</span></dd></div>
+          <div><dt>Generation speed</dt><dd>122–130 <span>tokens/s</span></dd></div>
+          <div><dt>Time to first token</dt><dd>78–85 <span>ms</span></dd></div>
+          <div><dt>Model load (GPU)</dt><dd>1.9 <span>s</span></dd></div>
+          <div><dt>Engine crash → back online</dt><dd>3.8–4.3 <span>s</span></dd></div>
+          <div><dt>End-to-end test steps</dt><dd>16/16 <span>online · 17/17 offline</span></dd></div>
           <div><dt>Automated tests</dt><dd>114 <span>(81 unit + 33 integration)</span></dd></div>
         </dl>
         <p class="note">The end-to-end test also paired a client inside a separate WSL virtual machine, verified the engine port is closed on the
-          LAN address, and observed only loopback and private-network connections during inference. Full log:
-          <a href="../DOCS/evidence/E2E_RESULTS.md">E2E_RESULTS.md</a>.</p>
+          LAN address, and observed only loopback and private-network connections during inference. Ranges cover the two recorded runs:
+          <a href="../DOCS/evidence/E2E_RESULTS.md">E2E_RESULTS.md</a> (online) and
+          <a href="../DOCS/evidence/E2E_RESULTS_OFFLINE_SIM.md">E2E_RESULTS_OFFLINE_SIM.md</a> (server cut off from the internet).</p>
       </div>
     </section>
 

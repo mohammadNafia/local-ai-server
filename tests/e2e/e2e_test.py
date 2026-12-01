@@ -417,7 +417,7 @@ def main():
         assert u["requests"] >= 8
         return json.dumps(FACTS["usage"])
 
-    for s in (s1, s1b, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16):
+    for s in ((s1, s1b) if args.offline_sim else (s1,)) + (s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16):
         s()
     if not args.keep_running:
         host.stop()
@@ -439,7 +439,7 @@ def write_report(suffix=""):
     with open(os.path.join(out, f"E2E_RESULTS{suffix}.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     passed = sum(r["ok"] for r in RESULTS)
-    print(f"\n{passed}/{len(RESULTS)} steps passed. Report: DOCS/evidence/E2E_RESULTS.md")
+    print(f"\n{passed}/{len(RESULTS)} steps passed. Report: DOCS/evidence/E2E_RESULTS{suffix}.md")
 
 
 if __name__ == "__main__":

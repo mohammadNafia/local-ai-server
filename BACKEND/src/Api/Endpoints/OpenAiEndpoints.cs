@@ -68,6 +68,13 @@ public static class OpenAiEndpoints
             return;
         }
         int? maxTokens = Int(body["max_completion_tokens"]) ?? Int(body["max_tokens"]);
+        var temperature = Dbl(body["temperature"]);
+        var topP = Dbl(body["top_p"]);
+        if (maxTokens is < 1 || temperature is < 0 or > 2 || topP is <= 0 or > 1)
+        {
+            await OpenAiError(400, "max_tokens must be positive, temperature between 0 and 2, top_p in (0, 1].", "invalid_request_error").ExecuteAsync(http);
+            return;
+        }
         var estimated = messages!.Sum(m => ContextWindow.EstimateTokens(m.Content));
         if (estimated + Math.Min(maxTokens ?? s.MaxReplyTokens, s.MaxReplyTokens) > s.ContextTokens)
         {
@@ -83,7 +90,7 @@ public static class OpenAiEndpoints
         };
         var stream = body["stream"] is JsonValue sv && sv.TryGetValue<bool>(out var b) && b;
         var includeUsage = body["stream_options"]?["include_usage"] is JsonValue iu && iu.TryGetValue<bool>(out var u) && u;
-        var request = new InferencePipeline.Request(http.Device().Id, UsageRecord.SourceOpenAi, messages, maxTokens, Dbl(body["temperature"]), Dbl(body["top_p"]), stop);
+        var request = new InferencePipeline.Request(http.Device().Id, UsageRecord.SourceOpenAi, messages!, maxTokens, temperature, topP, stop);
         var events = pipeline.RunAsync(request, null, ct);
         var created = clock.UtcNow.ToUnixTimeSeconds();
 
