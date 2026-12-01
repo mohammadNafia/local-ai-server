@@ -11,7 +11,8 @@ public sealed record ChatInput(string? ConversationId, string Message, int? MaxT
 /// <para>Every request is sent as: one system message (host instructions + the real current date/time) + the history trimmed to the
 /// context window + the new user message.</para>
 /// </summary>
-public sealed class ChatService(IConversationRepository conversations, InferencePipeline pipeline, SettingsService settings, IClock clock, ITokenService tokens)
+public sealed class ChatService(IConversationRepository conversations, InferencePipeline pipeline, RuntimeCoordinator coordinator, SettingsService settings,
+    IClock clock, ITokenService tokens)
 {
     public const int HistoryLoadLimit = 200;
 
@@ -53,6 +54,7 @@ public sealed class ChatService(IConversationRepository conversations, Inference
         if (input.Temperature is < 0 or > 2) throw new AppException(FriendlyErrors.ValidationFailed, "Temperature must be between 0 and 2.");
         if (input.MaxTokens is < 1) throw new AppException(FriendlyErrors.ValidationFailed, "max_tokens must be positive.");
 
+        await coordinator.PreflightAsync(ct); // no model / AI stopped: fail before anything is saved
         var s = await settings.GetAsync(ct);
         var now = clock.UtcNow;
         Conversation conversation;

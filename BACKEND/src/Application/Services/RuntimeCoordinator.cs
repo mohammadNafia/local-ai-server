@@ -167,6 +167,18 @@ public sealed class RuntimeCoordinator : IDisposable
         return (model, true);
     }
 
+    /// <summary>
+    /// Fails fast (without loading anything) when a request could not be answered: no model, model missing/corrupt, or the host stopped
+    /// the AI. Called before a chat turn is saved, so failed attempts do not leave empty conversations behind.
+    /// </summary>
+    public async Task PreflightAsync(CancellationToken ct)
+    {
+        var model = await ActiveModelAsync(ct);
+        var st = _runtime.Status;
+        var ready = st.State == RuntimeState.Ready && st.LoadedModelId == model.Id;
+        if (!ready && !DesiredRunning) throw new RuntimeException(RuntimeErrors.NotLoaded, FriendlyErrors.For(RuntimeErrors.NotLoaded));
+    }
+
     public async Task<ModelDefinition> ActiveModelAsync(CancellationToken ct)
     {
         var s = await _settings.GetAsync(ct);

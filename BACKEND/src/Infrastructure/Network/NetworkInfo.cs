@@ -11,7 +11,16 @@ namespace LocalAiServer.Infrastructure.Network;
 /// </summary>
 public sealed class NetworkInfo : INetworkInfo
 {
-    public IReadOnlyList<string> LanAddresses() => Candidates().Select(c => c.Address.ToString()).Distinct().ToList();
+    /// <summary>
+    /// Addresses to show and advertise. When at least one real adapter has a default gateway (the normal Wi-Fi/Ethernet case), only those are
+    /// returned: virtual adapters (WSL, Hyper-V, hotspot/ICS) would only confuse users and phones cannot reach them.
+    /// </summary>
+    public IReadOnlyList<string> LanAddresses()
+    {
+        var all = Candidates();
+        var primary = all.Where(c => c.Score >= 100).ToList();
+        return (primary.Count > 0 ? primary : all).Select(c => c.Address.ToString()).Distinct().ToList();
+    }
 
     public static IReadOnlyList<(IPAddress Address, NetworkInterface Nic, int Score)> Candidates()
     {
