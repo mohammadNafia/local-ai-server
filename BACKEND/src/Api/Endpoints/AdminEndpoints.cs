@@ -96,9 +96,10 @@ public static class AdminEndpoints
         admin.MapDelete("/devices/{id}", async (string id, DeviceService devices, CancellationToken ct) =>
             Results.Json(DeviceDto.From(await devices.RevokeAsync(id, Actor, ct))));
 
-        admin.MapPost("/pairing", async (PairingService pairing, ServerStatusService status, IQrCodeRenderer qr, CancellationToken ct) =>
+        admin.MapPost("/pairing", async (bool? forceNew, PairingService pairing, ServerStatusService status, IQrCodeRenderer qr, CancellationToken ct) =>
         {
-            var t = await pairing.StartSessionAsync(Actor, ct);
+            // the Hub window and the dashboard share the open QR; ?forceNew=true replaces it ("New code")
+            var t = forceNew == true ? await pairing.StartSessionAsync(Actor, ct) : await pairing.GetOrStartSessionAsync(Actor, ct);
             var url = PairingUrl(status.PreferredUrl(), t.LinkCode);
             return Results.Json(new { sessionId = t.SessionId, url, manualCode = t.ManualCode, expiresAt = t.ExpiresAt, qrSvg = qr.Svg(url), serverUrls = status.Urls() });
         });

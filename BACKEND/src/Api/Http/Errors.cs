@@ -28,6 +28,8 @@ public static class Errors
         _ => 400,
     };
 
+    public const long MaxBodyBytes = 1_000_000;
+
     public static IResult From(string code, string message) => Results.Json(new ErrorBody(new ErrorDetail(code, message)), statusCode: StatusFor(code));
 
     /// <summary>Global handler: known exceptions become friendly JSON errors; anything else is a 500 without internal details.</summary>
@@ -51,8 +53,15 @@ public static class Errors
         }));
         app.Use(async (ctx, next) =>
         {
-            // reject huge bodies early (models are never uploaded; chat requests are small)
-            if (ctx.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } f) f.MaxRequestBodySize = 1_000_000;
+            // reject huge bodies early (models are never uploaded; chat requests are small). Content-Length is checked here for every host;
+            // Kestrel additionally enforces the limit on chunked bodies.
+            if (ctx.Request.ContentLength > MaxBodyBytes)
+            {
+                ctx.Response.StatusCode = 413;
+                await ctx.Response.WriteAsJsonAsync(new ErrorBody(new ErrorDetail("REQUEST_TOO_LARGE", "The request is too large.")));
+                return;
+            }
+            if (ctx.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } f) f.MaxRequestBodySize = MaxBodyBytes;
             await next(ctx);
         });
     }

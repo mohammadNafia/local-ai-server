@@ -22,6 +22,8 @@
   <ItemGroup>
     <!-- one catalog file for the whole repository -->
     <Content Include="..\..\catalog\models.json" Link="catalog\models.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- the dashboard build (DASHBOARD/ → wwwroot) is served from the output folder, also when hosted by the Local Hub -->
+    <Content Update="wwwroot\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

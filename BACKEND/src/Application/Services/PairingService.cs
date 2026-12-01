@@ -31,6 +31,18 @@ public sealed class PairingService(IDeviceRegistry devices, ITokenService tokens
     private readonly Lock _lock = new();
     private readonly Dictionary<string, PairingSession> _sessions = new();
     private readonly Dictionary<string, PairingRequest> _requests = new();
+    /// <summary>The open session's ticket, kept in memory only while it is usable, so the Hub window and the dashboard show the same QR.</summary>
+    private PairingTicket? _current;
+
+    /// <summary>Returns the QR that is currently open, or starts a new one when it was used or expired.</summary>
+    public async Task<PairingTicket> GetOrStartSessionAsync(string actor, CancellationToken ct = default)
+    {
+        lock (_lock)
+        {
+            if (_current is { } t && _sessions.TryGetValue(t.SessionId, out var s) && s.IsUsable(clock.UtcNow)) return t;
+        }
+        return await StartSessionAsync(actor, ct);
+    }
 
     /// <summary>Creates a new pairing session. Earlier unused sessions are closed, so only the QR on screen works.</summary>
     public async Task<PairingTicket> StartSessionAsync(string actor, CancellationToken ct = default)
@@ -45,9 +57,10 @@ public sealed class PairingService(IDeviceRegistry devices, ITokenService tokens
             Prune(now);
             foreach (var s in _sessions.Values) s.Consume();
             _sessions[id] = session;
+            _current = new PairingTicket(id, LinkPrefix + id + "." + secret, manual, session.ExpiresAt);
         }
         await audit.WriteAsync(AuditEventTypes.PairingStarted, actor, $"session {id}", ct);
-        return new PairingTicket(id, LinkPrefix + id + "." + secret, manual, session.ExpiresAt);
+        return _current;
     }
 
     /// <summary>A device presents a code (QR link code or 6-digit manual code).</summary>
@@ -72,6 +85,7 @@ public sealed class PairingService(IDeviceRegistry devices, ITokenService tokens
             else
             {
                 session.Consume();
+                if (_current?.SessionId == session.Id) _current = null;
                 request = new PairingRequest(tokens.NewId("pr"), session.Id, name, platform, address, tokens.Hash(pollSecret), now);
                 _requests[request.Id] = request;
             }

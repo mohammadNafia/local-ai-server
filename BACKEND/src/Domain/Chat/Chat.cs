@@ -37,7 +37,8 @@ public sealed class Conversation(string id, string deviceId, string title, strin
 
     public static string TitleFrom(string firstMessage)
     {
-        var line = (firstMessage ?? string.Empty).ReplaceLineEndings(" ").Trim();
+        var line = (firstMessage ?? string.Empty).ReplaceLineEndings("\n").Split('\n')
+            .Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0) ?? string.Empty;
         if (line.Length == 0) return "New chat";
         return line.Length > MaxTitleLength ? line[..(MaxTitleLength - 1)].TrimEnd() + "…" : line;
     }
