@@ -1,0 +1,42 @@
+# --- build output ---
+bin/
+obj/
+*.user
+.vs/
+.idea/
+node_modules/
+dist/
+artifacts/
+TestResults/
+coverage/
+
+# dashboard build is copied into the API at build/publish time
+BACKEND/src/Api/wwwroot/
+
+# --- never commit runtime data ---
+# model weights, engine downloads, partial downloads
+*.gguf
+*.gguf.partial
+*.partial
+*.verified
+/.data/engine/
+/.data/downloads/
+/.data/models/
+# databases with private data (devices, conversations)
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+# secrets
+admin.key
+*.key
+*.pem
+*.pfx
+.env
+.env.*
+# logs and temp
+logs/
+*.log
+.tmp/
+tmp/
+.data/

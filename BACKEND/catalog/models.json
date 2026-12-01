@@ -1,0 +1,70 @@
+{
+  // Single source of truth for everything the server downloads. Each file is pinned by URL (a fixed repository commit or release),
+  // exact byte size and SHA-256; a download that does not match both is deleted, never used.
+  // Sizes in bytes; RAM in GiB. Licences: llama.cpp MIT; Qwen3.5 models Apache-2.0 (GGUF quantizations by unsloth).
+  "engines": [
+    {
+      "id": "llama.cpp-b12870-vulkan-win-x64",
+      "version": "b12870",
+      "platform": "win-x64",
+      "downloadUrl": "https://github.com/ggml-org/llama.cpp/releases/download/b12870/llama-b12870-bin-win-vulkan-x64.zip",
+      "sha256": "7f24623bb33948e04ca9310343cb9da4bc7c4a46e3993a58ff011d02ff201ed0",
+      "sizeBytes": 39466617,
+      "executable": "llama-server.exe",
+      "license": "MIT"
+    }
+  ],
+  "models": [
+    {
+      "id": "fast",
+      "tier": "fast",
+      "displayName": "Fast",
+      "description": "Quick answers on almost any computer. Good for short questions, summaries and everyday help.",
+      "fileName": "Qwen3.5-2B-Q4_K_M.gguf",
+      "downloadUrl": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf",
+      "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+      "sizeBytes": 1280835840,
+      "minRamGb": 4,
+      "recommendedRamGb": 8,
+      "contextLength": 32768,
+      "family": "Qwen3.5",
+      "parameters": "2B",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "balanced",
+      "tier": "balanced",
+      "displayName": "Balanced",
+      "description": "Recommended. Noticeably better reasoning and writing while staying responsive on a typical laptop.",
+      "fileName": "Qwen3.5-4B-Q4_K_M.gguf",
+      "downloadUrl": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf",
+      "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+      "sizeBytes": 2740937888,
+      "minRamGb": 8,
+      "recommendedRamGb": 16,
+      "contextLength": 32768,
+      "family": "Qwen3.5",
+      "parameters": "4B",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "best",
+      "tier": "bestQuality",
+      "displayName": "Best Quality",
+      "description": "The most capable answers. Needs a powerful computer, ideally with a graphics card that has 8 GB of memory.",
+      "fileName": "Qwen3.5-9B-Q4_K_M.gguf",
+      "downloadUrl": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q4_K_M.gguf",
+      "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+      "sizeBytes": 5680522464,
+      "minRamGb": 12,
+      "recommendedRamGb": 24,
+      "contextLength": 32768,
+      "family": "Qwen3.5",
+      "parameters": "9B",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0"
+    }
+  ]
+}

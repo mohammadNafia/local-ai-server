@@ -1,0 +1,28 @@
+<Solution>
+  <Folder Name="/BACKEND/" />
+  <Folder Name="/BACKEND/src/" />
+  <Folder Name="/BACKEND/src/Api/">
+    <Project Path="BACKEND/src/Api/LocalAiServer.Api.csproj" />
+  </Folder>
+  <Folder Name="/BACKEND/src/Application/">
+    <Project Path="BACKEND/src/Application/LocalAiServer.Application.csproj" />
+  </Folder>
+  <Folder Name="/BACKEND/src/Domain/">
+    <Project Path="BACKEND/src/Domain/LocalAiServer.Domain.csproj" />
+  </Folder>
+  <Folder Name="/BACKEND/src/Infrastructure/">
+    <Project Path="BACKEND/src/Infrastructure/LocalAiServer.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/BACKEND/tests/" />
+  <Folder Name="/BACKEND/tests/IntegrationTests/">
+    <Project Path="BACKEND/tests/IntegrationTests/LocalAiServer.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/BACKEND/tests/UnitTests/">
+    <Project Path="BACKEND/tests/UnitTests/LocalAiServer.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/LOCAL-HUB/" />
+  <Folder Name="/LOCAL-HUB/src/" />
+  <Folder Name="/LOCAL-HUB/src/Hub/">
+    <Project Path="LOCAL-HUB/src/Hub/LocalAiServer.Hub.csproj" />
+  </Folder>
+</Solution>
