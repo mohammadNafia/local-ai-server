@@ -52,7 +52,8 @@ public sealed partial class LlamaCppRuntime : ILocalInferenceRuntime
     {
         _installer = installer;
         _log = log;
-        _http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+        // the engine is always on 127.0.0.1: never route these calls through a system or environment proxy (found by the offline E2E run)
+        _http = new HttpClient(new SocketsHttpHandler { UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
         _state = installer.IsInstalled ? RuntimeState.Stopped : RuntimeState.NotInstalled;
     }
 

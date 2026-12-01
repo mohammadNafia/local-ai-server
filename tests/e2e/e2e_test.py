@@ -61,8 +61,9 @@ def step(name):
 class Host:
     """The host side: launches the server process and talks to the admin API on loopback (as the dashboard does)."""
 
-    def __init__(self, port: int):
+    def __init__(self, port: int, offline_sim: bool = False):
         self.port = port
+        self.offline_sim = offline_sim
         self.proc = None
         self.data = os.environ.get("LAI_DATA_DIR") or os.path.join(os.environ["LOCALAPPDATA"], "LocalAIServer")
         self.local = f"http://127.0.0.1:{port}"
@@ -73,6 +74,10 @@ class Host:
             sys.exit("Publish first: dotnet publish BACKEND/src/Api -c Release -o artifacts/server")
         env = dict(os.environ, LAI_PORT=str(self.port))
         env.pop("LAI_LOOPBACK_ONLY", None)
+        if self.offline_sim:
+            # "internet unplugged" for the server process: every outbound HTTP(S) request goes to a dead proxy (port 9 = discard).
+            # Loopback (the engine) and inbound LAN traffic are unaffected, exactly like a router without an internet uplink.
+            env.update(HTTP_PROXY="http://127.0.0.1:9", HTTPS_PROXY="http://127.0.0.1:9", ALL_PROXY="http://127.0.0.1:9", NO_PROXY="")
         log = open(os.path.join(ROOT, "artifacts", "e2e-server.log"), "a", encoding="utf-8")
         self.proc = subprocess.Popen(["dotnet", dll], cwd=os.path.dirname(dll), env=env, stdout=log, stderr=subprocess.STDOUT,
                                      creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
@@ -142,8 +147,10 @@ def main():
     ap.add_argument("--port", type=int, default=47800)
     ap.add_argument("--keep-running", action="store_true")
     ap.add_argument("--skip-wsl", action="store_true")
+    ap.add_argument("--offline-sim", action="store_true", help="cut the server's internet access (dead proxy) and prove everything still works")
     args = ap.parse_args()
-    host = Host(args.port)
+    host = Host(args.port, args.offline_sim)
+    FACTS["mode"] = "offline-simulation (server has no internet)" if args.offline_sim else "online"
     A, B = {}, {}
 
     @step("1. Start the server on the LAN (no Ollama involved)")
@@ -154,6 +161,21 @@ def main():
         FACTS["hardware"] = {k: ov["hardware"][k] for k in ("cpuName", "logicalCores", "totalRamBytes", "avx2")}
         FACTS["gpus"] = [g["name"] for g in ov["hardware"]["gpus"]]
         return f"LAN urls {ov['urls']}"
+
+    @step("1b. Internet really unavailable to the server (offline simulation only)")
+    def s1b():
+        if not args.offline_sim:
+            return "skipped (online run)"
+        target = next(m for m in host.admin("GET", "/api/admin/models")["models"] if m["state"] in ("notInstalled", "partial"))
+        mid = target["model"]["id"]
+        host.admin("POST", f"/api/admin/models/{mid}/install", {"confirm": True})
+        for _ in range(60):
+            job = next(m for m in host.admin("GET", "/api/admin/models")["models"] if m["model"]["id"] == mid)["job"]
+            if job and job["status"] in ("failed", "completed"):
+                break
+            time.sleep(1)
+        assert job["status"] == "failed" and job["errorCode"] == "DOWNLOAD_FAILED", job
+        return f"download of '{mid}' failed with {job['errorCode']} as expected: '{job['errorMessage']}'"
 
     @step("2. Engine + Fast model installed and verified (downloaded by the app if missing)")
     def s2():
@@ -395,26 +417,26 @@ def main():
         assert u["requests"] >= 8
         return json.dumps(FACTS["usage"])
 
-    for s in (s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16):
+    for s in (s1, s1b, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13, s14, s15, s16):
         s()
     if not args.keep_running:
         host.stop()
-    write_report()
+    write_report("_OFFLINE_SIM" if args.offline_sim else "")
     return 0 if all(r["ok"] for r in RESULTS) else 1
 
 
-def write_report():
+def write_report(suffix=""):
     out = os.path.join(ROOT, "DOCS", "evidence")
     os.makedirs(out, exist_ok=True)
     stamp = dt.datetime.now().astimezone().isoformat(timespec="seconds")
-    with open(os.path.join(out, "e2e_results.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(out, f"e2e_results{suffix.lower()}.json"), "w", encoding="utf-8") as f:
         json.dump({"ranAt": stamp, "results": RESULTS, "facts": FACTS}, f, indent=2)
-    lines = [f"# End-to-end test results", "", f"Run: {stamp} on this Windows host, real server + real model (no mocks).", "",
+    lines = [f"# End-to-end test results{' (offline simulation)' if suffix else ''}", "", f"Run: {stamp} on this Windows host, real server + real model (no mocks). Mode: {FACTS.get('mode')}.", "",
              "| Step | Result | Time | Detail |", "|---|---|---|---|"]
     for r in RESULTS:
         lines.append(f"| {r['step']} | {'PASS' if r['ok'] else 'FAIL'} | {r['seconds']} s | {str(r['detail']).replace('|', '/')} |")
     lines += ["", "## Facts", "", "```json", json.dumps(FACTS, indent=2), "```", ""]
-    with open(os.path.join(out, "E2E_RESULTS.md"), "w", encoding="utf-8") as f:
+    with open(os.path.join(out, f"E2E_RESULTS{suffix}.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     passed = sum(r["ok"] for r in RESULTS)
     print(f"\n{passed}/{len(RESULTS)} steps passed. Report: DOCS/evidence/E2E_RESULTS.md")

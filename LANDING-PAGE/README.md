@@ -1,0 +1,28 @@
+# LANDING-PAGE
+
+The presentation site for the Local AI Server university project: problem, how it works, architecture, security, local AI, device
+sharing, screenshots, measured results, technology, documentation links and the project description.
+
+It is a plain static site — `index.html`, `styles.css`, a tiny `script.js` (mobile menu only) and `assets/`. No build step, no frameworks,
+and no external fonts, CDNs or trackers, so it works offline.
+
+## Open it
+
+- Double-click `index.html`, or
+- serve the folder: `python -m http.server 8080` inside `LANDING-PAGE/`, then open http://localhost:8080
+
+Documentation links point to `../DOCS/…` and `../README.md`, so keep the folder inside the repository (or serve the repository root and open
+`/LANDING-PAGE/`).
+
+## Update the screenshots
+
+The images in `assets/` are copies of `DOCS/screenshots/` (captured from the running dashboard and phone client with Playwright). After
+re-capturing them, copy the files used here again:
+
+```powershell
+foreach ($f in 'dashboard-overview','dashboard-ai','dashboard-devices','dashboard-usage','client-pair','client-waiting','client-chat') {
+  Copy-Item "..\DOCS\screenshots\$f.png" "assets\$f.png"
+}
+```
+
+The "Measured results" numbers come only from `DOCS/evidence/E2E_RESULTS.md`; update both together after a new end-to-end run.
