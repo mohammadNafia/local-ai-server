@@ -23,6 +23,7 @@ public static class LocalAiServerApp
             Port = section.GetValue("Port", 47800),
             ListenOnLan = section.GetValue("ListenOnLan", true),
             DiscoveryHostName = section.GetValue("DiscoveryHostName", "local-ai") ?? "local-ai",
+            CloudUrl = section.GetValue("CloudUrl", ServerOptions.DefaultCloudUrl),
             DataDirectory = section.GetValue<string>("DataDirectory") is { Length: > 0 } d ? d : ServerOptions.DefaultDataDirectory,
             Version = typeof(LocalAiServerApp).Assembly.GetName().Version?.ToString(3) ?? "1.0.0",
         };
@@ -30,6 +31,10 @@ public static class LocalAiServerApp
         if (Environment.GetEnvironmentVariable("LAI_DATA_DIR") is { Length: > 0 } dir) o = o with { DataDirectory = dir };
         if (int.TryParse(Environment.GetEnvironmentVariable("LAI_PORT"), out var port)) o = o with { Port = port };
         if (Environment.GetEnvironmentVariable("LAI_LOOPBACK_ONLY") == "1") o = o with { ListenOnLan = false };
+        // LAI_CLOUD_URL=off (or empty) disables the cloud; any other value replaces the default cloud
+        if (Environment.GetEnvironmentVariable("LAI_CLOUD_URL") is { } cloud)
+            o = o with { CloudUrl = cloud is "" or "off" ? null : cloud.TrimEnd('/') };
+        if (o.CloudUrl is { Length: 0 }) o = o with { CloudUrl = null };
         return o;
     }
 
@@ -111,6 +116,15 @@ public static class LocalAiServerApp
         return File.Exists(file)
             ? Results.File(file, "text/html; charset=utf-8")
             : Results.Text("<h1>Local AI Server</h1><p>The dashboard is not built. Run scripts/build.ps1.</p>", "text/html");
+    }
+
+    /// <summary>The online dashboard for this computer (cloud address + host id + key in the fragment, never sent to the cloud), or null.</summary>
+    public static string? OnlineDashboardUrl(WebApplication app)
+    {
+        var remote = app.Services.GetRequiredService<LocalAiServer.Application.Abstractions.IRemoteAccess>();
+        if (remote.PublicUrl is not { } url || remote.HostId is not { } host) return null;
+        var key = app.Services.GetRequiredService<AdminKeyStore>().Key;
+        return $"{url}/admin#host={host}&key={key}";
     }
 
     /// <summary>The address the host's own browser uses for the dashboard, with the admin key in the fragment (not sent over the network).</summary>

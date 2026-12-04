@@ -42,19 +42,23 @@ public static class HttpContextDeviceExtensions
 /// <summary>
 /// Host (admin) API protection, three checks that must all pass:
 /// <list type="number">
-/// <item>the connection comes from this computer (loopback): phones on the LAN can never reach management;</item>
+/// <item>the connection comes from this computer (loopback), or from the online dashboard through the cloud when the owner allows it
+/// (Settings → "Manage from the online dashboard"): phones on the LAN can never reach management;</item>
 /// <item>the Host header is a loopback name (blocks DNS-rebinding pages that point a public name at 127.0.0.1);</item>
 /// <item>the <c>X-Admin-Key</c> header matches <c>admin.key</c> (a web page in the user's browser cannot know it).</item>
 /// </list>
 /// </summary>
-public sealed class AdminAuthFilter(AdminKeyStore keys) : IEndpointFilter
+public sealed class AdminAuthFilter(AdminKeyStore keys, SettingsService settings) : IEndpointFilter
 {
     public const string HeaderName = "X-Admin-Key";
 
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         var http = context.HttpContext;
-        if (!IsLoopback(http) || !IsLoopbackHost(http) || !keys.Matches(http.Request.Headers[HeaderName].ToString()))
+        // on this computer: loopback + loopback Host name; through the cloud (online dashboard): only if the owner allows it
+        var place = IsLoopback(http) && IsLoopbackHost(http)
+                    || http.Items.ContainsKey(RelayGateMiddleware.ViaRelayItem) && (await settings.GetAsync(http.RequestAborted)).RemoteAdminEnabled;
+        if (!place || !keys.Matches(http.Request.Headers[HeaderName].ToString()))
             return Results.Json(new ErrorBody(new ErrorDetail("ADMIN_ONLY", "Management is only available on the host computer.")), statusCode: 403);
         return await next(context);
     }

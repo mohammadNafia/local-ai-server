@@ -117,6 +117,8 @@ internal sealed class HubForm : Form
         var menu = new ContextMenuStrip();
         menu.Items.Add("Show", null, (_, _) => ShowFromTray());
         menu.Items.Add("Open dashboard", null, (_, _) => OpenDashboard());
+        menu.Items.Add("Open online dashboard", null, (_, _) => OpenOnlineDashboard(copyOnly: false));
+        menu.Items.Add("Copy online dashboard link (private)", null, (_, _) => OpenOnlineDashboard(copyOnly: true));
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Quit Local AI Server", null, async (_, _) => await QuitAsync());
         return menu;
@@ -197,14 +199,15 @@ internal sealed class HubForm : Form
     {
         var pairing = _app.Services.GetRequiredService<PairingService>();
         _ticket = force ? await pairing.StartSessionAsync("host") : await pairing.GetOrStartSessionAsync("host");
-        var url = LocalAiServer.Api.Endpoints.AdminEndpoints.PairingUrl(_app.Services.GetRequiredService<ServerStatusService>().PreferredUrl(), _ticket.LinkCode);
+        var url = LocalAiServer.Api.Endpoints.AdminEndpoints.PairingUrl(_app.Services.GetRequiredService<ServerStatusService>().PreferredUrl(), _ticket.LinkCode,
+            _app.Services.GetRequiredService<IRemoteAccess>().HostId);
         var png = _app.Services.GetRequiredService<IQrCodeRenderer>().Png(url, 8);
         var old = _qr.Image;
         using (var ms = new MemoryStream(png)) _qr.Image = new Bitmap(Image.FromStream(ms));
         old?.Dispose();
-        _code.Text = _ticket.ManualCode[..3] + " " + _ticket.ManualCode[3..];
+        _code.Text = _ticket.ManualCode.Length == 8 ? _ticket.ManualCode[..4] + "-" + _ticket.ManualCode[4..] : _ticket.ManualCode;
         var baseUrl = new Uri(url).GetLeftPart(UriPartial.Authority);
-        _qrHint.Text = $"No camera? Open {baseUrl} on the device and enter this code:";
+        _qrHint.Text = $"No camera? Open {baseUrl} on the device (anywhere in the world) and enter this pairing key:";
     }
 
     private void RenderApprovals()
@@ -262,6 +265,26 @@ internal sealed class HubForm : Form
     {
         if (!_started) return;
         Process.Start(new ProcessStartInfo(LocalAiServerApp.DashboardUrl(_app)) { UseShellExecute = true });
+    }
+
+    /// <summary>The cloud dashboard for this computer. The link contains the admin key: whoever has it can manage this computer.</summary>
+    private void OpenOnlineDashboard(bool copyOnly)
+    {
+        if (!_started) return;
+        if (LocalAiServerApp.OnlineDashboardUrl(_app) is not { } url)
+        {
+            MessageBox.Show(this, "Internet access is off. Turn it on in the dashboard: Settings → Internet access.", "Local AI Server",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        if (!copyOnly)
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            return;
+        }
+        Clipboard.SetText(url);
+        MessageBox.Show(this, "The private link to manage this computer from anywhere was copied.\n\nKeep it secret: anyone with it can manage this computer.",
+            "Local AI Server", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     private void ShowFromTray()

@@ -1,18 +1,40 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, request } from '../shared/api';
+import { hostBase, inCloud, isHostId } from '../shared/cloud';
 
 const KEY = 'lai.adminKey';
+const HOST = 'lai.adminHost';
 
-/** The host key arrives once in the URL fragment (#key=…) from the Local AI Server app; it is kept for this tab only. */
+/**
+ * The host key arrives once in the URL fragment (#key=…, and in the cloud #host=…&key=…) from the Local AI Server app; it is kept for
+ * this tab only. The fragment is never sent to any server.
+ */
 export function takeAdminKey(): string | null {
-  const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
-  const k = hash.get('key');
-  if (k) {
-    sessionStorage.setItem(KEY, k);
-    history.replaceState(null, '', location.pathname);
-  }
-  return sessionStorage.getItem(KEY);
+  applyAdminLink(location.hash);
+  const key = sessionStorage.getItem(KEY);
+  if (!key || (inCloud() && !isHostId(sessionStorage.getItem(HOST)))) return null;
+  return key;
 }
+
+/** Accepts "#host=…&key=…" or a whole pasted dashboard link. Returns true when it carried a key. */
+export function applyAdminLink(text: string): boolean {
+  const hash = new URLSearchParams(text.slice(text.indexOf('#') + 1));
+  const k = hash.get('key');
+  const h = hash.get('host');
+  if (!k || (inCloud() && !isHostId(h))) return false;
+  sessionStorage.setItem(KEY, k);
+  if (isHostId(h)) sessionStorage.setItem(HOST, h);
+  if (location.hash.includes('key=')) history.replaceState(null, '', location.pathname);
+  return true;
+}
+
+export function signOutAdmin() {
+  sessionStorage.removeItem(KEY);
+  sessionStorage.removeItem(HOST);
+}
+
+/** '' on the AI computer, '/h/<hostId>' in the cloud. */
+export const adminBase = (): string => hostBase(sessionStorage.getItem(HOST));
 
 export function adminHeaders(): Record<string, string> {
   return { 'X-Admin-Key': sessionStorage.getItem(KEY) ?? '' };
@@ -25,7 +47,7 @@ export function setForbiddenHandler(f: () => void) {
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   try {
-    return await request<T>('/api/admin' + path, { ...init, headers: adminHeaders() });
+    return await request<T>(adminBase() + '/api/admin' + path, { ...init, headers: adminHeaders() });
   } catch (e) {
     if (e instanceof ApiError && e.status === 403 && e.code === 'ADMIN_ONLY') onForbidden?.();
     throw e;

@@ -168,6 +168,8 @@ public interface IRemoteAccess
 {
     /// <summary>The relay's public address while internet access is switched on (whether or not the tunnel is up right now).</summary>
     string? PublicUrl { get; }
+    /// <summary>This computer's id in the cloud (the device app and dashboard address it as /h/&lt;id&gt;).</summary>
+    string? HostId { get; }
     /// <summary>off, connecting, connected or error.</summary>
     string State { get; }
     string? LastError { get; }

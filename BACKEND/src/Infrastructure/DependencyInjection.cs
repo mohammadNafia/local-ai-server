@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.TryAddSingleton<ITokenService, TokenService>();
         services.TryAddSingleton<IQrCodeRenderer, QrCodeRenderer>();
         services.TryAddSingleton<AdminKeyStore>();
+        services.TryAddSingleton<HostIdentity>();
 
         services.TryAddSingleton<IDeviceRegistry, SqliteDeviceRegistry>();
         services.TryAddSingleton<IConversationRepository, SqliteConversationRepository>();

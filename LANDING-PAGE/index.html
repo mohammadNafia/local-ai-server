@@ -23,6 +23,8 @@
         <a href="#security">Security</a>
         <a href="#results">Results</a>
         <a href="#docs">Documentation</a>
+        <a href="/app">Open the app</a>
+        <a href="/admin">Manage your computer</a>
       </nav>
     </div>
   </header>
@@ -33,12 +35,16 @@
       <div class="wrap hero-grid">
         <div>
           <p class="kicker">University project · Local-first AI</p>
-          <h1>One computer runs the AI.<br>Every device on the Wi-Fi can use it.</h1>
+          <h1>One computer runs the AI.<br>Every device, anywhere, can use it.</h1>
           <p class="lead">Local AI Server turns an ordinary laptop or desktop into a private AI server. Phones, tablets and other computers
             pair by scanning a QR code and chat with a model running on the host — no cloud account, no per-device install, no Ollama,
             and it keeps working when the internet is off.</p>
+          <p class="lead">The AI model is downloaded to, and runs on, the owner's own computer. Phones anywhere in the world connect through
+            this site with nothing but the <strong>pairing key</strong> shown on that computer.</p>
           <div class="cta-row">
-            <a class="btn primary" href="#how">See how it works</a>
+            <a class="btn primary" href="/app">Open the app &amp; pair</a>
+            <a class="btn" href="/admin">Manage your computer</a>
+            <a class="btn" href="#how">See how it works</a>
             <a class="btn" href="../DOCS/UNIVERSITY_DEMO_GUIDE.md">Classroom demo guide</a>
           </div>
         </div>
@@ -244,7 +250,7 @@
 from openai import OpenAI
 
 client = OpenAI(
-    base_url="http://&lt;host&gt;:47800/v1",
+    base_url="https://&lt;this site&gt;/h/&lt;computer id&gt;/v1",
     api_key="lai_…",   <span class="c"># this device's token from pairing</span>
 )
 reply = client.chat.completions.create(

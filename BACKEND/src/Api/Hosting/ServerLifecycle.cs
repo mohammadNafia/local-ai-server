@@ -36,9 +36,16 @@ public sealed class ServerLifecycle(
             options.ListenOnLan ? "LAN" : "loopback only", options.DataDirectory);
         await coordinator.InitializeAsync(ct);
         // internet-only mode: no LAN announcement, devices come through the relay
-        if (s.DiscoveryEnabled && options.ListenOnLan && !s.RemoteAccessEnabled) await StartDiscoveryAsync(s);
-        await remote.ApplyAsync(s.RemoteAccessEnabled, s.RelayUrl, s.RelaySecret);
+        if (s.DiscoveryEnabled && options.ListenOnLan && !InternetOnly(s)) await StartDiscoveryAsync(s);
+        await ApplyRemoteAsync(s);
     }
+
+    /// <summary>The cloud in use: the owner's own address, else the default cloud of this build.</summary>
+    private string? CloudUrl(ServerSettings s) => s.RelayUrl ?? options.CloudUrl;
+
+    private bool InternetOnly(ServerSettings s) => s.RemoteAccessEnabled && CloudUrl(s) is not null;
+
+    private Task ApplyRemoteAsync(ServerSettings s) => remote.ApplyAsync(s.RemoteAccessEnabled, CloudUrl(s), s.RelaySecret);
 
     private Task StartDiscoveryAsync(ServerSettings s) => discovery.StartAsync(new DiscoveryAdvertisement(s.ServerName, options.DiscoveryHostName, options.Port,
         new Dictionary<string, string> { ["v"] = options.Version, ["api"] = "/api", ["openai"] = s.OpenAiApiEnabled ? "/v1" : "off", ["pair"] = "required" }),
@@ -52,12 +59,12 @@ public sealed class ServerLifecycle(
             try
             {
                 if (options.ListenOnLan && (before.DiscoveryEnabled != after.DiscoveryEnabled || before.ServerName != after.ServerName
-                                            || before.OpenAiApiEnabled != after.OpenAiApiEnabled || before.RemoteAccessEnabled != after.RemoteAccessEnabled))
+                                            || before.OpenAiApiEnabled != after.OpenAiApiEnabled || InternetOnly(before) != InternetOnly(after)))
                 {
                     await discovery.StopAsync();
-                    if (after.DiscoveryEnabled && !after.RemoteAccessEnabled) await StartDiscoveryAsync(after);
+                    if (after.DiscoveryEnabled && !InternetOnly(after)) await StartDiscoveryAsync(after);
                 }
-                await remote.ApplyAsync(after.RemoteAccessEnabled, after.RelayUrl, after.RelaySecret);
+                await ApplyRemoteAsync(after);
                 // the engine's slot count and context size are fixed at load: reload when they change
                 var reload = before.MaxConcurrentRequests != after.MaxConcurrentRequests || before.ContextTokens != after.ContextTokens
                              || before.ForceCpu != after.ForceCpu;

@@ -19,8 +19,9 @@ type Settings = {
   remoteAccessEnabled: boolean;
   relayUrl: string | null;
   relaySecret: string | null;
+  remoteAdminEnabled: boolean;
 };
-type Remote = { state: 'off' | 'connecting' | 'connected' | 'error'; publicUrl: string | null; lastError: string | null; connectedSince: string | null };
+type Remote = { state: 'off' | 'connecting' | 'connected' | 'error'; publicUrl: string | null; hostId: string | null; lastError: string | null; connectedSince: string | null };
 type SettingsResponse = { settings: Settings; port: number; dataDirectory: string; listenOnLan: boolean };
 type Audit = { id: number; at: string; type: string; actor: string; detail: string };
 
@@ -53,9 +54,9 @@ function RemoteStatus() {
   const tone = data.state === 'connected' ? 'ok' : data.state === 'error' ? 'error' : 'info';
   const text =
     data.state === 'connected'
-      ? `Connected. Devices anywhere can open ${data.publicUrl} and enter the pairing code.`
+      ? `Connected to ${data.publicUrl} as computer ${data.hostId}. Devices anywhere can open ${data.publicUrl}/app and type the pairing key.`
       : data.state === 'connecting'
-        ? 'Connecting to the relay…'
+        ? 'Connecting to the cloud…'
         : `Not connected: ${data.lastError ?? 'unknown error'} Retrying automatically.`;
   return <div className={'alert ' + tone}>{text}</div>;
 }
@@ -116,21 +117,27 @@ function General() {
       <div className="card stack">
         <h2>Internet access</h2>
         <p className="muted small">
-          Lets phones and computers anywhere in the world use this AI, through your relay server (for example on Railway). This computer
-          connects out to the relay, so no router setup is needed. While it is on, devices can only connect through the internet address;
-          the QR code and pairing code point there.
+          Phones and computers anywhere in the world use this AI through the cloud: they open the cloud address and type the pairing key.
+          This computer connects out to the cloud, so no router setup is needed. The AI model, chats and devices stay on this computer.
+          While it is on, devices can only connect through the cloud.
         </p>
         <Check label="Allow access over the internet" hint="Internet-only: direct connections on the local network are refused while this is on." checked={form.remoteAccessEnabled} onChange={(v) => set('remoteAccessEnabled', v)} />
-        <label className="field">
-          <span>Relay address</span>
-          <input type="url" placeholder="https://my-relay.up.railway.app" value={form.relayUrl ?? ''} onChange={(e) => set('relayUrl', e.target.value || null)} />
-          <small>The public https address of your relay.</small>
-        </label>
-        <label className="field">
-          <span>Relay secret</span>
-          <input type="password" autoComplete="off" value={form.relaySecret ?? ''} onChange={(e) => set('relaySecret', e.target.value || null)} />
-          <small>The same value as RELAY_SECRET on the relay (at least 24 characters).</small>
-        </label>
+        <Check label="Manage from the online dashboard" hint="Lets you open this dashboard from anywhere with this computer's private link (tray menu → Copy online dashboard link)." checked={form.remoteAdminEnabled} onChange={(v) => set('remoteAdminEnabled', v)} />
+        <details>
+          <summary>Use another cloud</summary>
+          <div className="stack" style={{ marginTop: 12 }}>
+            <label className="field">
+              <span>Cloud address</span>
+              <input type="url" placeholder="Empty = the default cloud" value={form.relayUrl ?? ''} onChange={(e) => set('relayUrl', e.target.value || null)} />
+              <small>Only for a self-hosted cloud (see RELAY/README.md).</small>
+            </label>
+            <label className="field">
+              <span>Cloud access token</span>
+              <input type="password" autoComplete="off" value={form.relaySecret ?? ''} onChange={(e) => set('relaySecret', e.target.value || null)} />
+              <small>Only if that cloud requires one (its HOST_JOIN_TOKEN).</small>
+            </label>
+          </div>
+        </details>
         <RemoteStatus />
       </div>
       <details className="card">

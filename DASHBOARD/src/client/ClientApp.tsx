@@ -1,22 +1,33 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError, request } from '../shared/api';
 import { Chat, type ChatBackend } from '../shared/Chat';
+import { clientHome, hostBase, inCloud, isHostId } from '../shared/cloud';
 import { clearSession, guessDevice, loadSession, saveSession, type DeviceSession } from './session';
 
 type ServerInfo = { name: string; model: { id: string; displayName: string; parameters: string } | null; runtime: string; ready: boolean; queue: { running: number; waiting: number } };
 
-/** Reads (and removes from the address bar) a pairing code delivered in the URL fragment by the QR code. */
-function takeCodeFromUrl(): string | null {
+type LinkCode = { code: string; hostId: string | null };
+
+/** Reads (and removes from the address bar) a pairing code (and, in the cloud, the AI computer's id) delivered in the URL fragment by the QR code. */
+function takeCodeFromUrl(): LinkCode | null {
   const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
   const code = hash.get('code');
+  const host = hash.get('host');
   if (code) history.replaceState(null, '', location.pathname.startsWith('/pair') ? '/pair' : location.pathname);
-  return code;
+  return code ? { code, hostId: isHostId(host) ? host : null } : null;
+}
+
+const KEY_CHARS = /[^23456789ABCDEFGHJKMNPQRSTUVWXYZ]/g;
+/** "k7q4 mx2p" → "K7Q4-MX2P" while typing. */
+function formatKey(raw: string): string {
+  const k = raw.toUpperCase().replace(KEY_CHARS, '').slice(0, 8);
+  return k.length > 4 ? k.slice(0, 4) + '-' + k.slice(4) : k;
 }
 
 export function ClientApp() {
   const [session, setSession] = useState<DeviceSession | null>(loadSession);
   const [notice, setNotice] = useState<string | null>(null);
-  const [linkCode] = useState<string | null>(takeCodeFromUrl);
+  const [linkCode] = useState<LinkCode | null>(takeCodeFromUrl);
 
   const signOut = useCallback((message: string | null) => {
     clearSession();
@@ -30,7 +41,7 @@ export function ClientApp() {
   if (!session || pairing) {
     return (
       <Shell>
-        <Pairing initialCode={linkCode} notice={notice} onPaired={(s) => { saveSession(s); setSession(s); setPairing(false); setNotice(null); history.replaceState(null, '', '/'); }} />
+        <Pairing initialCode={linkCode} notice={notice} onPaired={(s) => { saveSession(s); setSession(s); setPairing(false); setNotice(null); history.replaceState(null, '', clientHome()); }} />
       </Shell>
     );
   }
@@ -52,12 +63,12 @@ function Shell({ children, right }: { children: React.ReactNode; right?: React.R
   );
 }
 
-function Pairing({ initialCode, notice, onPaired }: { initialCode: string | null; notice: string | null; onPaired: (s: DeviceSession) => void }) {
+function Pairing({ initialCode, notice, onPaired }: { initialCode: LinkCode | null; notice: string | null; onPaired: (s: DeviceSession) => void }) {
   const guess = useMemo(() => guessDevice(), []);
   const [name, setName] = useState(guess.name);
   const [manual, setManual] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [waiting, setWaiting] = useState<{ requestId: string; pollSecret: string } | null>(null);
+  const [waiting, setWaiting] = useState<{ requestId: string; pollSecret: string; hostId: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -65,13 +76,13 @@ function Pairing({ initialCode, notice, onPaired }: { initialCode: string | null
     let stopped = false;
     const tick = async () => {
       try {
-        const r = await request<{ status: string; deviceId: string; token: string; deviceName: string; serverName: string }>('/api/pair/confirm', {
+        const r = await request<{ status: string; deviceId: string; token: string; deviceName: string; serverName: string }>(hostBase(waiting.hostId) + '/api/pair/confirm', {
           method: 'POST',
-          body: JSON.stringify(waiting),
+          body: JSON.stringify({ requestId: waiting.requestId, pollSecret: waiting.pollSecret }),
         });
         if (stopped) return;
         if (r.status === 'paired') {
-          onPaired({ token: r.token, deviceId: r.deviceId, deviceName: r.deviceName, serverName: r.serverName });
+          onPaired({ token: r.token, deviceId: r.deviceId, deviceName: r.deviceName, serverName: r.serverName, hostId: waiting.hostId });
           return;
         }
       } catch (e) {
@@ -93,16 +104,19 @@ function Pairing({ initialCode, notice, onPaired }: { initialCode: string | null
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const code = initialCode ?? manual.trim();
-    if (!code) return setError('Enter the 6-digit code shown on the host computer.');
+    const code = initialCode?.code ?? manual.replace('-', '');
+    if (!code) return setError('Enter the pairing key shown on the AI computer.');
     setBusy(true);
     setError(null);
     try {
-      const r = await request<{ requestId: string; pollSecret: string; status: string }>('/api/pair', {
+      // in the cloud a typed key first finds its AI computer; a QR code already names it
+      let hostId = initialCode?.hostId ?? null;
+      if (inCloud() && !hostId) hostId = (await request<{ hostId: string }>('/api/resolve', { method: 'POST', body: JSON.stringify({ code }) })).hostId;
+      const r = await request<{ requestId: string; pollSecret: string; status: string }>(hostBase(hostId) + '/api/pair', {
         method: 'POST',
         body: JSON.stringify({ code, deviceName: name, platform: guess.platform }),
       });
-      setWaiting({ requestId: r.requestId, pollSecret: r.pollSecret });
+      setWaiting({ requestId: r.requestId, pollSecret: r.pollSecret, hostId });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Pairing failed.');
     } finally {
@@ -116,7 +130,7 @@ function Pairing({ initialCode, notice, onPaired }: { initialCode: string | null
         <div className="card panel" style={{ textAlign: 'center' }}>
           <div className="spinner" aria-hidden />
           <h2>Waiting for the host to approve…</h2>
-          <p className="muted">On the host computer, press <strong>Approve</strong> next to “{name}”.</p>
+          <p className="muted">On the AI computer, press <strong>Approve</strong> next to “{name}”.</p>
           <button className="btn ghost" onClick={() => setWaiting(null)}>Cancel</button>
         </div>
       </div>
@@ -131,23 +145,24 @@ function Pairing({ initialCode, notice, onPaired }: { initialCode: string | null
           <p className="muted">
             {initialCode
               ? 'Your pairing code was read from the QR code. Give this device a name the host will recognise.'
-              : 'Scan the QR code shown on the host computer, or type its 6-digit code.'}
+              : 'Type the pairing key shown on the AI computer (or scan its QR code).'}
           </p>
         </div>
         {notice && <div className="alert warn">{notice}</div>}
         {!initialCode && (
           <label className="field">
-            <span>Pairing code</span>
+            <span>Pairing key</span>
             <input
               type="text"
               className="code-input"
-              inputMode="numeric"
+              autoCapitalize="characters"
               autoComplete="one-time-code"
-              maxLength={6}
+              spellCheck={false}
+              maxLength={9}
               value={manual}
-              onChange={(e) => setManual(e.target.value.replace(/\D/g, ''))}
-              placeholder="000000"
-              aria-label="6-digit pairing code"
+              onChange={(e) => setManual(formatKey(e.target.value))}
+              placeholder="K7Q4-MX2P"
+              aria-label="8-character pairing key"
             />
           </label>
         )}
@@ -157,7 +172,7 @@ function Pairing({ initialCode, notice, onPaired }: { initialCode: string | null
           <small>Shown to the host so they know who is asking.</small>
         </label>
         {error && <div className="alert error">{error}</div>}
-        <button className="btn primary block" type="submit" disabled={busy || !name.trim() || (!initialCode && manual.length !== 6)}>
+        <button className="btn primary block" type="submit" disabled={busy || !name.trim() || (!initialCode && manual.replace('-', '').length !== 8)}>
           {busy ? 'Connecting…' : 'Pair this device'}
         </button>
       </form>
@@ -169,6 +184,7 @@ function Paired({ session, onSignOut }: { session: DeviceSession; onSignOut: (ms
   const [server, setServer] = useState<ServerInfo | null>(null);
   const [offline, setOffline] = useState(false);
   const headers = useCallback(() => ({ Authorization: `Bearer ${session.token}` }), [session.token]);
+  const base = hostBase(session.hostId);
 
   const onAuthError = useCallback(
     (e: ApiError) => {
@@ -181,7 +197,7 @@ function Paired({ session, onSignOut }: { session: DeviceSession; onSignOut: (ms
     let stopped = false;
     const load = async () => {
       try {
-        const s = await request<ServerInfo>('/api/server', { headers: headers() });
+        const s = await request<ServerInfo>(base + '/api/server', { headers: headers() });
         if (!stopped) {
           setServer(s);
           setOffline(false);
@@ -198,23 +214,23 @@ function Paired({ session, onSignOut }: { session: DeviceSession; onSignOut: (ms
       stopped = true;
       clearInterval(t);
     };
-  }, [headers, onAuthError]);
+  }, [headers, onAuthError, base]);
 
   const backend = useMemo<ChatBackend>(
     () => ({
       headers,
-      listUrl: '/api/conversations',
-      conversationUrl: (id) => `/api/conversations/${encodeURIComponent(id)}`,
-      clearUrl: (id) => `/api/conversations/${encodeURIComponent(id)}/clear`,
-      streamUrl: '/api/chat/stream',
-      cancelUrl: (r) => `/api/chat/${encodeURIComponent(r)}/cancel`,
+      listUrl: base + '/api/conversations',
+      conversationUrl: (id) => `${base}/api/conversations/${encodeURIComponent(id)}`,
+      clearUrl: (id) => `${base}/api/conversations/${encodeURIComponent(id)}/clear`,
+      streamUrl: base + '/api/chat/stream',
+      cancelUrl: (r) => `${base}/api/chat/${encodeURIComponent(r)}/cancel`,
       onAuthError,
     }),
-    [headers, onAuthError],
+    [headers, onAuthError, base],
   );
 
   const status = offline ? (
-    <span className="badge err"><span className="dot" /> Server unreachable</span>
+    <span className="badge err"><span className="dot" /> AI computer offline</span>
   ) : !server ? null : server.ready ? (
     <span className="badge ok"><span className="dot" /> {server.model?.displayName ?? 'AI'} ready</span>
   ) : server.model ? (

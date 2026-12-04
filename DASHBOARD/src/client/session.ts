@@ -1,5 +1,5 @@
 /** The paired device's credential, kept in this browser's localStorage (origin-scoped: other sites cannot read it). */
-export type DeviceSession = { token: string; deviceId: string; deviceName: string; serverName: string };
+export type DeviceSession = { token: string; deviceId: string; deviceName: string; serverName: string; hostId?: string | null };
 
 const KEY = 'lai.device';
 

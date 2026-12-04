@@ -551,6 +551,6 @@ public sealed class SupervisionTests : IAsyncLifetime
         var url = session["url"]!.GetValue<string>();
         Assert.Matches(@"^http://[^/]+:47899/pair#code=p1\.", url);
         Assert.StartsWith("<svg", session["qrSvg"]!.GetValue<string>().TrimStart());
-        Assert.Matches("^[0-9]{6}$", session["manualCode"]!.GetValue<string>());
+        Assert.Matches("^[2-9A-HJKMNP-Z]{8}$", session["manualCode"]!.GetValue<string>());
     }
 }

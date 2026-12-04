@@ -30,7 +30,10 @@ public sealed class TokenService : ITokenService
 
     public string NewSecret(int bytes) => Base64Url(RandomNumberGenerator.GetBytes(bytes));
 
-    public string NewManualCode() => RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
+    /// <summary>The pairing key a person types: 8 characters without look-alikes (no 0/O, 1/I/L), ≈ 8.5 × 10¹¹ combinations.</summary>
+    public string NewManualCode() => RandomNumberGenerator.GetString(PairingKeyAlphabet, 8);
+
+    public const string PairingKeyAlphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 
     public string NewId(string prefix) => prefix + "_" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8));
 
@@ -88,4 +91,48 @@ public sealed class AdminKeyStore(DataPaths paths)
 
     public bool Matches(string? candidate) =>
         candidate is { Length: > 0 } && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(candidate), Encoding.UTF8.GetBytes(Key));
+}
+
+/// <summary>
+/// This computer's identity in the cloud: a random secret created once (<c>host.key</c>) and the public host id derived from it. The cloud
+/// recomputes the id from the secret the computer presents, so nobody can attach as another computer, and no account is needed.
+/// </summary>
+public sealed class HostIdentity(DataPaths paths)
+{
+    private string? _secret;
+
+    public string Secret => _secret ??= LoadOrCreate();
+    public string HostId => IdFor(Secret);
+
+    /// <summary>12 characters of base32 (a–z, 2–7) of SHA-256("lai-host-id:" + secret). The relay uses the same formula.</summary>
+    public static string IdFor(string secret)
+    {
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes("lai-host-id:" + secret));
+        const string alphabet = "abcdefghijklmnopqrstuvwxyz234567";
+        var sb = new StringBuilder(12);
+        for (var i = 0; i < 12; i++)
+        {
+            var bit = i * 5;
+            var v = ((hash[bit / 8] << 8) | hash[bit / 8 + 1]) >> (11 - bit % 8) & 31;
+            sb.Append(alphabet[v]);
+        }
+        return sb.ToString();
+    }
+
+    private string LoadOrCreate()
+    {
+        try
+        {
+            if (File.Exists(paths.HostKey))
+            {
+                var existing = File.ReadAllText(paths.HostKey).Trim();
+                if (existing.Length >= 32) return existing;
+            }
+        }
+        catch (IOException) { }
+        var key = "hst_" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+        Directory.CreateDirectory(paths.Root);
+        File.WriteAllText(paths.HostKey, key);
+        return key;
+    }
 }

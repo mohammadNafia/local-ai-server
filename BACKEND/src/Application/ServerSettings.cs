@@ -25,14 +25,17 @@ public sealed record ServerSettings
     public bool StartWithWindows { get; init; }
     public string SystemPrompt { get; init; } = DefaultSystemPrompt;
     /// <summary>
-    /// Internet access through a relay: the server dials out to <see cref="RelayUrl"/> so devices anywhere can pair and chat. While on,
-    /// the server is internet-only: devices must come through the relay (direct LAN connections are refused, discovery is off).
+    /// Internet access through the cloud: the server dials out to the cloud so devices anywhere can pair and chat, and the owner can manage
+    /// it from the online dashboard. While on, the server is internet-only: devices must come through the cloud (direct LAN connections
+    /// are refused, discovery is off). The AI model always stays on this computer.
     /// </summary>
-    public bool RemoteAccessEnabled { get; init; }
-    /// <summary>The relay's public address, e.g. https://my-relay.up.railway.app.</summary>
+    public bool RemoteAccessEnabled { get; init; } = true;
+    /// <summary>Another cloud address (self-hosted relay). Empty = the default cloud.</summary>
     public string? RelayUrl { get; init; }
-    /// <summary>The shared secret the relay expects from this computer (the relay's RELAY_SECRET).</summary>
+    /// <summary>Only for a private cloud that requires one (its HOST_JOIN_TOKEN). Empty for the default cloud.</summary>
     public string? RelaySecret { get; init; }
+    /// <summary>Allow managing this computer from the online dashboard (with this computer's private dashboard link).</summary>
+    public bool RemoteAdminEnabled { get; init; } = true;
 
     public const string DefaultSystemPrompt =
         "You are a helpful, honest assistant. Answer clearly and concisely. If you are not sure about something, say so.";
@@ -58,9 +61,8 @@ public sealed record ServerSettings
         if (relayUrl is not null)
             Require(Uri.TryCreate(relayUrl, UriKind.Absolute, out var u) && (u.Scheme == "https" || (u.Scheme == "http" && u.IsLoopback))
                     && string.IsNullOrEmpty(u.Query) && string.IsNullOrEmpty(u.Fragment) && u.AbsolutePath == "/",
-                "Relay address must be an https:// address such as https://my-relay.up.railway.app.");
-        if (relaySecret is not null) Require(relaySecret.Length is >= 24 and <= 200, "Relay secret must be 24–200 characters.");
-        if (RemoteAccessEnabled) Require(relayUrl is not null && relaySecret is not null, "Internet access needs the relay address and the relay secret.");
+                "Cloud address must be an https:// address such as https://my-relay.up.railway.app.");
+        if (relaySecret is not null) Require(relaySecret.Length is >= 24 and <= 200, "Cloud access token must be 24–200 characters.");
         return this with { ServerName = name, RelayUrl = relayUrl, RelaySecret = relaySecret, SystemPrompt = string.IsNullOrWhiteSpace(SystemPrompt) ? DefaultSystemPrompt : SystemPrompt.Trim() };
     }
 }
@@ -74,6 +76,10 @@ public sealed record ServerOptions
     /// <summary>Bind to all interfaces (LAN). False = loopback only (development, tests).</summary>
     public bool ListenOnLan { get; init; } = true;
     public string DiscoveryHostName { get; init; } = "local-ai";
+    /// <summary>The cloud (relay) every installation connects to by default. Null = no cloud (tests, LAN-only builds).</summary>
+    public string? CloudUrl { get; init; }
+
+    public const string DefaultCloudUrl = "https://relay-production-30f8d091.up.railway.app";
 
     public static string DefaultDataDirectory =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LocalAIServer");

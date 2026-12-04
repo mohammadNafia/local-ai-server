@@ -16,7 +16,7 @@ public sealed record PairConfirmResult(PairingRequestStatus Status, string? Devi
 public sealed record PendingPairing(string RequestId, string DeviceName, string Platform, string? Address, DateTimeOffset CreatedAt, DateTimeOffset ExpiresAt);
 
 /// <summary>
-/// Device pairing (ADR-003). Flow: host starts a session (QR + 6-digit code) → device claims it with its name → host approves (or the
+/// Device pairing (ADR-003). Flow: host starts a session (QR + 8-character pairing key) → device claims it with its name → host approves (or the
 /// server auto-approves when the host enabled that) → device confirms with its private poll secret and receives its own token, once.
 /// <para>Security properties: secrets are random and hashed at rest; a session is single-use and expires after
 /// <see cref="SessionLifetime"/>; wrong manual codes burn the session after <see cref="PairingSession.MaxFailedAttempts"/> tries; the
@@ -33,6 +33,23 @@ public sealed class PairingService(IDeviceRegistry devices, ITokenService tokens
     private readonly Dictionary<string, PairingRequest> _requests = new();
     /// <summary>The open session's ticket, kept in memory only while it is usable, so the Hub window and the dashboard show the same QR.</summary>
     private PairingTicket? _current;
+
+    /// <summary>The pairing key on screen changed (new key) or stopped working (null). The cloud connector publishes it so a device that
+    /// types only the key is routed to this computer.</summary>
+    public event Action<PairingTicket?>? CurrentChanged;
+
+    /// <summary>The ticket on screen while it is usable.</summary>
+    public PairingTicket? Current
+    {
+        get
+        {
+            lock (_lock) return _current is { } t && _sessions.TryGetValue(t.SessionId, out var s) && s.IsUsable(clock.UtcNow) ? t : null;
+        }
+    }
+
+    /// <summary>Upper-case, without spaces and dashes: "k7q4-mx2p" → "K7Q4MX2P".</summary>
+    public static string NormalizeKey(string code) =>
+        new string(code.Where(c => c != '-' && !char.IsWhiteSpace(c)).ToArray()).ToUpperInvariant();
 
     /// <summary>Returns the QR that is currently open, or starts a new one when it was used or expired.</summary>
     public async Task<PairingTicket> GetOrStartSessionAsync(string actor, CancellationToken ct = default)
@@ -59,11 +76,13 @@ public sealed class PairingService(IDeviceRegistry devices, ITokenService tokens
             _sessions[id] = session;
             _current = new PairingTicket(id, LinkPrefix + id + "." + secret, manual, session.ExpiresAt);
         }
+        var ticket = _current;
         await audit.WriteAsync(AuditEventTypes.PairingStarted, actor, $"session {id}", ct);
-        return _current;
+        CurrentChanged?.Invoke(ticket);
+        return ticket;
     }
 
-    /// <summary>A device presents a code (QR link code or 6-digit manual code).</summary>
+    /// <summary>A device presents a code (QR link code or the typed 8-character pairing key).</summary>
     public async Task<PairClaimResult> ClaimAsync(string code, string deviceName, string platform, string? address, CancellationToken ct = default)
     {
         code = (code ?? string.Empty).Trim();
@@ -73,6 +92,7 @@ public sealed class PairingService(IDeviceRegistry devices, ITokenService tokens
         PairingRequest request;
         var pollSecret = tokens.NewSecret(24);
         string? failure = null;
+        var closed = false;
         lock (_lock)
         {
             Prune(now);
@@ -85,11 +105,12 @@ public sealed class PairingService(IDeviceRegistry devices, ITokenService tokens
             else
             {
                 session.Consume();
-                if (_current?.SessionId == session.Id) _current = null;
+                if (_current?.SessionId == session.Id) { _current = null; closed = true; }
                 request = new PairingRequest(tokens.NewId("pr"), session.Id, name, platform, address, tokens.Hash(pollSecret), now);
                 _requests[request.Id] = request;
             }
         }
+        if (closed) CurrentChanged?.Invoke(null);
         if (failure is not null)
         {
             await audit.WriteAsync(AuditEventTypes.PairingFailed, address ?? "unknown", failure == FriendlyErrors.PairingExpired ? "expired code" : "invalid code", ct);
@@ -118,9 +139,10 @@ public sealed class PairingService(IDeviceRegistry devices, ITokenService tokens
             if (!s.IsUsable(now)) { expired = true; return null; }
             return s;
         }
-        if (code.Length == 6 && code.All(char.IsAsciiDigit))
+        var key = NormalizeKey(code);
+        if (key.Length == 8 && key.All(char.IsAsciiLetterOrDigit))
         {
-            var hash = tokens.Hash(code);
+            var hash = tokens.Hash(key);
             var usable = _sessions.Values.Where(s => s.IsUsable(now)).ToList();
             var match = usable.FirstOrDefault(s => tokens.HashEquals(s.ManualCodeHash, hash));
             if (match is not null) return match;

@@ -1,0 +1,7 @@
+**/node_modules
+**/bin
+**/obj
+artifacts
+.git
+**/*.gguf
+BACKEND/src/Api/wwwroot

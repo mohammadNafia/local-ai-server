@@ -96,11 +96,11 @@ public static class AdminEndpoints
         admin.MapDelete("/devices/{id}", async (string id, DeviceService devices, CancellationToken ct) =>
             Results.Json(DeviceDto.From(await devices.RevokeAsync(id, Actor, ct))));
 
-        admin.MapPost("/pairing", async (bool? forceNew, PairingService pairing, ServerStatusService status, IQrCodeRenderer qr, CancellationToken ct) =>
+        admin.MapPost("/pairing", async (bool? forceNew, PairingService pairing, ServerStatusService status, IQrCodeRenderer qr, IRemoteAccess remote, CancellationToken ct) =>
         {
             // the Hub window and the dashboard share the open QR; ?forceNew=true replaces it ("New code")
             var t = forceNew == true ? await pairing.StartSessionAsync(Actor, ct) : await pairing.GetOrStartSessionAsync(Actor, ct);
-            var url = PairingUrl(status.PreferredUrl(), t.LinkCode);
+            var url = PairingUrl(status.PreferredUrl(), t.LinkCode, remote.HostId);
             return Results.Json(new { sessionId = t.SessionId, url, manualCode = t.ManualCode, expiresAt = t.ExpiresAt, qrSvg = qr.Svg(url), serverUrls = status.Urls() });
         });
         admin.MapGet("/pairing/{sessionId}", (string sessionId, PairingService pairing) => Results.Json(new { open = pairing.IsSessionOpen(sessionId) }));
@@ -128,7 +128,7 @@ public static class AdminEndpoints
         admin.MapGet("/settings", async (SettingsService settings, ServerOptions options, CancellationToken ct) =>
             Results.Json(new { settings = await settings.GetAsync(ct), port = options.Port, dataDirectory = options.DataDirectory, listenOnLan = options.ListenOnLan }));
         admin.MapGet("/remote", (IRemoteAccess remote) =>
-            Results.Json(new { state = remote.State, publicUrl = remote.PublicUrl, lastError = remote.LastError, connectedSince = remote.ConnectedSince }));
+            Results.Json(new { state = remote.State, publicUrl = remote.PublicUrl, hostId = remote.HostId, lastError = remote.LastError, connectedSince = remote.ConnectedSince }));
         admin.MapPut("/settings", async (ServerSettings body, SettingsService settings, CancellationToken ct) =>
             Results.Json(await settings.UpdateAsync(_ => body, Actor, ct)));
 
@@ -152,7 +152,8 @@ public static class AdminEndpoints
     }
 
     /// <summary>The QR content: the client page on the host's LAN address, with the one-time code in the fragment (never sent in HTTP logs).</summary>
-    public static string PairingUrl(string baseUrl, string linkCode) => $"{baseUrl}/pair#code={Uri.EscapeDataString(linkCode)}";
+    public static string PairingUrl(string baseUrl, string linkCode, string? hostId = null) =>
+        hostId is null ? $"{baseUrl}/pair#code={Uri.EscapeDataString(linkCode)}" : $"{baseUrl}/pair#host={hostId}&code={Uri.EscapeDataString(linkCode)}";
 
     private static IReadOnlyList<string> TailLogs(DataPaths paths, int lines)
     {

@@ -71,9 +71,9 @@ function PairingPanel() {
               </p>
             </div>
             <div>
-              <div className="muted small">No camera? Open {session.serverUrls[0] ?? 'the server address'} and type:</div>
-              <div className="manual-code" aria-label="Manual pairing code">
-                {session.manualCode}
+              <div className="muted small">No camera? Open {session.serverUrls[0] ?? 'the server address'} on the device and type this pairing key:</div>
+              <div className="manual-code" aria-label="Pairing key">
+                {session.manualCode.length === 8 ? session.manualCode.slice(0, 4) + '-' + session.manualCode.slice(4) : session.manualCode}
               </div>
               <div className="muted small">
                 Works once · new code in {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}

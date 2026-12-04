@@ -1,42 +1,49 @@
-# Local AI Server — internet relay
+# Local AI Server — cloud
 
-Lets a phone **anywhere** (for example in Baghdad) use the AI on a host PC **anywhere else** (for example in the USA) with only the
-pairing code. No router or port-forwarding setup is needed: the PC connects **out** to this relay and keeps that connection open.
+Everything except the AI runs in the cloud. The AI model is downloaded to, and runs on, each owner's own computer.
+
+| Address | What |
+|---|---|
+| `/` | landing page (`LANDING-PAGE/`) |
+| `/app`, `/pair` | device app: type the pairing key (or scan the QR), then chat |
+| `/admin` | owner dashboard: opened with the computer's private link |
+| `/DOCS/…`, `/README.md` | documentation |
+| `/h/<computer id>/api/…`, `/h/<computer id>/v1/…` | API gateway to one computer (OpenAI-compatible under `/v1`) |
+| `POST /api/resolve` | pairing key → computer id (rate-limited) |
+| `/_lai/health` | health check |
 
 ```
-Phone (Baghdad) ──https──▶ Relay (Railway) ◀──wss (outbound)── Host PC (USA) ──▶ 127.0.0.1:47800 ──▶ llama.cpp
+Phone (anywhere) ──https──▶ Cloud (Railway) ◀──wss, outbound── Owner's PC ──▶ 127.0.0.1:47800 ──▶ llama.cpp + model
 ```
 
-The relay stores nothing and runs no AI. Pairing, approval, device tokens and the model all stay on the PC. Management pages
-(`/admin`, `/api/admin`) are never forwarded.
+## How a computer joins
 
-## Deploy on Railway
+Every installation of Local AI Server connects to the default cloud on its own: no account, no router setup. On first start it creates
+a random host secret (`host.key` in its data folder). The cloud derives the computer's public id from that secret, so nobody can
+attach as someone else's computer. The pairing key on the computer's screen is published to the cloud. A phone that types the key
+is routed to that computer, and the owner still presses **Approve** on it.
 
-(This project's relay: service `relay` in Railway project `local-ai-relay`, deployed from this repo with root directory `/RELAY`.)
+The owner manages the computer from anywhere through the tray menu: **Open online dashboard** or **Copy online dashboard link**. The
+link carries the computer's admin key in the URL fragment, which the browser never sends to the cloud. Remote management can be
+switched off in Settings.
 
-1. Create a project and a service from this `RELAY/` folder (`railway up` from inside it, or connect the repo and set the root
-   directory to `RELAY`). Railway detects Node and runs `npm start`.
-2. Set the variable **`RELAY_SECRET`** to a long random value (at least 24 characters). The relay refuses to start without it.
-3. Under *Networking*, generate a public domain, e.g. `https://my-relay.up.railway.app`.
-4. Check it: `https://my-relay.up.railway.app/_lai/health` → `{"ok":true,"hostConnected":false}`.
+## Deploy (Railway)
 
-## Connect the host PC
+The service builds `RELAY/Dockerfile` with the **repository root** as its build context. The Dockerfile builds the dashboard and copies
+the landing page and the docs. From the repository root:
 
-Dashboard → **Settings → Internet access**: turn it on, paste the relay address and the same secret, **Save**. The status turns
-*Connected* and `hostConnected` becomes `true`. From then on the QR code and pairing code point at the relay address, and the server is
-**internet-only**: devices on the local network are refused unless they come through the relay.
+```
+railway up --service relay
+```
 
-## Pair a phone
-
-On the phone open the relay address, tap *enter a code*, type the 6-digit pairing code shown on the PC, and press **Approve** on the PC
-(or scan the QR code). Answers stream token by token as before.
+Optional variable: `HOST_JOIN_TOKEN`. When it is set, only computers that know it can join. Each such computer enters it in
+Settings → Internet access → Use another cloud. A self-hosted cloud is set the same way, under "Cloud address".
 
 ## Security notes
 
-- TLS (https) runs between the phone and Railway, and between the PC and Railway (wss). The relay itself sees the traffic in plain form,
-  so run your own relay. Do not use a relay operated by someone else.
-- Device tokens, single-use pairing codes (5 minutes, 5 wrong tries) and host approval apply exactly as on the LAN. Rate limits and
-  the audit history see each device's real internet address.
-- Only the PC holding `RELAY_SECRET` can attach to the relay. If a second PC connects with it, that PC replaces the first.
-- Requests the relay forwards carry a per-run key on the PC. Without that key they are treated as coming from a remote device, never as
-  the host.
+- TLS (https and wss) runs between phone and cloud and between computer and cloud. The cloud sees requests in plain form, so only
+  use a cloud you trust (your own deployment).
+- The cloud stores nothing: no chats, devices or tokens. Pairing keys are held in memory for their 5 minutes.
+- Device tokens, single-use pairing keys (8 characters, 5 minutes, 5 wrong tries) and host approval work as on the LAN. Key lookups
+  are rate-limited per address. Rate limits and audit on the computer see each device's real address.
+- Management through the cloud needs the computer's admin key and the owner's permission (on by default).

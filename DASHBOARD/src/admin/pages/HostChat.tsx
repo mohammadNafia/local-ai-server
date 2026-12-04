@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { adminHeaders, usePoll } from '../adminApi';
+import { adminBase, adminHeaders, usePoll } from '../adminApi';
 import { Chat, type ChatBackend } from '../../shared/Chat';
 import type { OverviewData } from '../types';
 
@@ -9,10 +9,10 @@ export function HostChat() {
   const backend = useMemo<ChatBackend>(
     () => ({
       headers: adminHeaders,
-      listUrl: '/api/admin/chat/conversations',
-      conversationUrl: (id) => `/api/admin/chat/conversations/${encodeURIComponent(id)}`,
-      streamUrl: '/api/admin/chat/stream',
-      cancelUrl: (r) => `/api/admin/chat/${encodeURIComponent(r)}/cancel`,
+      listUrl: adminBase() + '/api/admin/chat/conversations',
+      conversationUrl: (id) => `${adminBase()}/api/admin/chat/conversations/${encodeURIComponent(id)}`,
+      streamUrl: adminBase() + '/api/admin/chat/stream',
+      cancelUrl: (r) => `${adminBase()}/api/admin/chat/${encodeURIComponent(r)}/cancel`,
     }),
     [],
   );

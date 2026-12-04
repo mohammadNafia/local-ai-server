@@ -103,7 +103,7 @@ public class PairingAndDeviceTests
     public async Task Manual_code_works_and_five_wrong_guesses_burn_the_session()
     {
         var ticket = await _pairing.StartSessionAsync("host");
-        var wrong = ticket.ManualCode == "000000" ? "111111" : "000000";
+        var wrong = ticket.ManualCode == "22222222" ? "33333333" : "22222222";
         for (var i = 0; i < PairingSession.MaxFailedAttempts; i++)
             await Assert.ThrowsAsync<AppException>(() => _pairing.ClaimAsync(wrong, "Guesser", "android", null));
         // even the right code no longer works: brute force cannot outlast the on-screen code
@@ -232,6 +232,6 @@ public class PairingAndDeviceTests
         Assert.Equal(t.Hash(a), t.Hash(a));
         Assert.True(t.HashEquals(t.Hash(a), t.Hash(a)));
         Assert.False(t.HashEquals(t.Hash(a), t.Hash(b)));
-        Assert.Matches("^[0-9]{6}$", t.NewManualCode());
+        Assert.Matches("^[2-9A-HJKMNP-Z]{8}$", t.NewManualCode());
     }
 }

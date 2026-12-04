@@ -1,5 +1,5 @@
 using System.Net;
-using LocalAiServer.Application.Services;
+using LocalAiServer.Application.Abstractions;
 using LocalAiServer.Infrastructure.Network;
 
 namespace LocalAiServer.Api.Http;
@@ -8,14 +8,15 @@ namespace LocalAiServer.Api.Http;
 /// Decides who a request really comes from when internet access is in use.
 /// <list type="bullet">
 /// <item>Requests replayed by the relay connector carry the per-process forwarding key: their remote address becomes the device's real
-/// internet address, so they are never mistaken for the host (management stays refused) and rate limits and audit see the real client.</item>
+/// internet address, so they are never mistaken for the host, and rate limits and audit see the real client. Management through the
+/// cloud still needs this computer's admin key (see <see cref="AdminAuthFilter"/>).</item>
 /// <item>A forwarding header without the right key is refused.</item>
 /// <item>Internet-only mode: while internet access is on, direct connections from other machines are refused; only the host's own
 /// browser (loopback) and the relay get in.</item>
 /// </list>
 /// Runs before rate limiting and routing.
 /// </summary>
-public sealed class RelayGateMiddleware(RequestDelegate next, RelayForwardingKey key, SettingsService settings)
+public sealed class RelayGateMiddleware(RequestDelegate next, RelayForwardingKey key, IRemoteAccess remote)
 {
     public const string ViaRelayItem = "lai.viaRelay";
 
@@ -37,10 +38,9 @@ public sealed class RelayGateMiddleware(RequestDelegate next, RelayForwardingKey
             http.Connection.RemoteIpAddress = IPAddress.TryParse(client, out var ip) && !IPAddress.IsLoopback(ip) ? ip : IPAddress.Any;
             headers.Remove(RelayForwardingKey.KeyHeader);
             headers.Remove(RelayForwardingKey.ClientHeader);
-            headers.Remove(AdminAuthFilter.HeaderName);
             http.Items[ViaRelayItem] = true;
         }
-        else if (!directLoopback && (await settings.GetAsync(http.RequestAborted)).RemoteAccessEnabled)
+        else if (!directLoopback && remote.PublicUrl is not null)
         {
             await Refuse(http, 403, "INTERNET_ONLY", "This server accepts devices only through its internet address. Scan the pairing QR code again.");
             return;

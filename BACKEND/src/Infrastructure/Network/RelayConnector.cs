@@ -6,6 +6,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using LocalAiServer.Application;
 using LocalAiServer.Application.Abstractions;
+using LocalAiServer.Application.Services;
+using LocalAiServer.Infrastructure.Security;
 using Microsoft.Extensions.Logging;
 
 namespace LocalAiServer.Infrastructure.Network;
@@ -26,17 +28,25 @@ public sealed class RelayForwardingKey
 }
 
 /// <summary>
-/// Internet access without opening a port on the router: this computer dials OUT to the relay over a WebSocket (wss://…/_lai/host) and
-/// keeps it open. The relay sends each device request down the tunnel; it is replayed against this server on 127.0.0.1 and the response
-/// is streamed back chunk by chunk (Server-Sent Events included). Reconnects with back-off; a device closing its request cancels it here.
+/// Internet access without opening a port on the router: this computer dials OUT to the cloud over a WebSocket (wss://…/_lai/host),
+/// presenting its own host secret (<see cref="HostIdentity"/>), and keeps it open. The cloud sends each request for /h/&lt;host id&gt;/…
+/// down the tunnel; it is replayed against this server on 127.0.0.1 and the response is streamed back chunk by chunk (Server-Sent Events
+/// included). The pairing key on screen is published so a device that types only the key is routed here. Reconnects with back-off; a
+/// device closing its request cancels it here.
 /// </summary>
-public sealed class RelayConnector(ServerOptions options, RelayForwardingKey forwardingKey, ILogger<RelayConnector> log) : IRemoteAccess, IAsyncDisposable
+public sealed class RelayConnector(
+    ServerOptions options,
+    RelayForwardingKey forwardingKey,
+    HostIdentity identity,
+    PairingService pairing,
+    ILogger<RelayConnector> log) : IRemoteAccess, IAsyncDisposable
 {
     private static readonly HashSet<string> ForwardedRequestHeaders = new(StringComparer.OrdinalIgnoreCase)
     {
-        "accept", "accept-language", "authorization", "cache-control", "if-modified-since", "if-none-match", "user-agent",
+        "accept", "accept-language", "authorization", "cache-control", "if-modified-since", "if-none-match", "user-agent", "x-admin-key",
     };
-    private static readonly string[] BlockedPrefixes = ["/admin", "/api/admin", "/swagger", "/openapi"];
+    // the dashboard pages are served by the cloud; the admin API (/api/admin) is forwarded and guarded by the admin key on this computer
+    private static readonly string[] BlockedPrefixes = ["/admin", "/swagger", "/openapi"];
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
     // the server is on this computer: never route these calls through a proxy, no redirects, no decompression (bytes pass through)
@@ -49,19 +59,27 @@ public sealed class RelayConnector(ServerOptions options, RelayForwardingKey for
     private readonly SemaphoreSlim _applyLock = new(1, 1);
     private CancellationTokenSource? _cts;
     private Task? _loop;
-    private (string Url, string Secret)? _config;
+    private (string Url, string? JoinToken)? _config;
+    private ClientWebSocket? _socket;
+    private bool _subscribed;
 
     public string? PublicUrl => _config?.Url;
+    public string? HostId => _config is null ? null : identity.HostId;
     public string State { get; private set; } = "off";
     public string? LastError { get; private set; }
     public DateTimeOffset? ConnectedSince { get; private set; }
 
-    public async Task ApplyAsync(bool enabled, string? relayUrl, string? relaySecret)
+    public async Task ApplyAsync(bool enabled, string? relayUrl, string? joinToken)
     {
         await _applyLock.WaitAsync();
         try
         {
-            (string, string)? wanted = enabled && relayUrl is { Length: > 0 } && relaySecret is { Length: > 0 } ? (relayUrl, relaySecret) : null;
+            if (!_subscribed)
+            {
+                pairing.CurrentChanged += t => _ = PublishPairingAsync(t);
+                _subscribed = true;
+            }
+            (string, string?)? wanted = enabled && relayUrl is { Length: > 0 } ? (relayUrl.TrimEnd('/'), joinToken) : null;
             if (wanted == _config && (_loop is not null) == (wanted is not null)) return;
             await StopCoreAsync();
             _config = wanted;
@@ -98,14 +116,15 @@ public sealed class RelayConnector(ServerOptions options, RelayForwardingKey for
         ConnectedSince = null;
     }
 
-    private async Task RunAsync(string relayUrl, string secret, CancellationToken ct)
+    private async Task RunAsync(string relayUrl, string? joinToken, CancellationToken ct)
     {
         var wsUri = new UriBuilder(relayUrl) { Scheme = relayUrl.StartsWith("https", StringComparison.OrdinalIgnoreCase) ? "wss" : "ws", Path = "/_lai/host" }.Uri;
         var delay = TimeSpan.FromSeconds(1);
         while (!ct.IsCancellationRequested)
         {
             using var ws = new ClientWebSocket();
-            ws.Options.SetRequestHeader("Authorization", "Bearer " + secret);
+            ws.Options.SetRequestHeader("Authorization", "Bearer " + identity.Secret);
+            if (joinToken is { Length: > 0 }) ws.Options.SetRequestHeader("X-LAI-Join", joinToken);
             ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(20);
             try
             {
@@ -115,18 +134,21 @@ public sealed class RelayConnector(ServerOptions options, RelayForwardingKey for
                 LastError = null;
                 ConnectedSince = DateTimeOffset.UtcNow;
                 delay = TimeSpan.FromSeconds(1);
-                log.LogInformation("Internet relay connected: {Url}", relayUrl);
+                log.LogInformation("Connected to the cloud {Url} as host {HostId}", relayUrl, identity.HostId);
+                _socket = ws;
+                await PublishPairingAsync(pairing.Current);
                 await ReceiveLoopAsync(ws, ct);
                 if (!ct.IsCancellationRequested) LastError = ws.CloseStatusDescription is { Length: > 0 } d ? "Relay closed the connection: " + d : "Relay closed the connection.";
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { break; }
             catch (Exception e) when (e is WebSocketException or HttpRequestException or IOException)
             {
-                LastError = e.Message.Contains("401") ? "The relay refused this computer: check the relay secret." : "Cannot reach the relay: " + e.Message;
+                LastError = e.Message.Contains("401") ? "The cloud refused this computer: check the cloud access token." : "Cannot reach the cloud: " + e.Message;
                 log.LogWarning("Internet relay: {Error}", LastError);
             }
             finally
             {
+                _socket = null;
                 ConnectedSince = null;
                 foreach (var id in _inFlight.Keys) if (_inFlight.TryRemove(id, out var c)) c.Cancel();
                 if (ws.State == WebSocketState.Open)
@@ -221,6 +243,20 @@ public sealed class RelayConnector(ServerOptions options, RelayForwardingKey for
         }
     }
 
+    /// <summary>Tells the cloud which pairing key leads here (or that none does). Ignored while not connected: sent again on connect.</summary>
+    private async Task PublishPairingAsync(PairingTicket? ticket)
+    {
+        if (_socket is not { State: WebSocketState.Open } ws) return;
+        try
+        {
+            await SendAsync(ws, new RelayMessage { T = "pairing", Id = "pairing", Key = ticket?.ManualCode, Exp = ticket?.ExpiresAt }, CancellationToken.None);
+        }
+        catch (Exception e) when (e is WebSocketException or IOException or ObjectDisposedException or InvalidOperationException)
+        {
+            log.LogDebug("Could not publish the pairing key: {Message}", e.Message);
+        }
+    }
+
     private async Task SendHeadAndBodyAsync(ClientWebSocket ws, string id, int status, string jsonBody, CancellationToken ct)
     {
         await SendAsync(ws, new RelayMessage { T = "head", Id = id, S = status, H = new() { ["Content-Type"] = "application/json" } }, ct);
@@ -242,7 +278,7 @@ public sealed class RelayConnector(ServerOptions options, RelayForwardingKey for
         _local.Dispose();
     }
 
-    /// <summary>One tunnel frame. t: req | abort (relay → here); head | data | end | err (here → relay).</summary>
+    /// <summary>One tunnel frame. t: req | abort (cloud → here); head | data | end | err | pairing (here → cloud).</summary>
     public sealed class RelayMessage
     {
         public string? T { get; set; }
@@ -254,5 +290,7 @@ public sealed class RelayConnector(ServerOptions options, RelayForwardingKey for
         public string? Ip { get; set; }
         public int? S { get; set; }
         public string? Msg { get; set; }
+        public string? Key { get; set; }
+        public DateTimeOffset? Exp { get; set; }
     }
 }

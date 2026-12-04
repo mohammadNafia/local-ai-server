@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { setForbiddenHandler, takeAdminKey, usePoll } from './adminApi';
+import { applyAdminLink, setForbiddenHandler, signOutAdmin, takeAdminKey, usePoll } from './adminApi';
+import { inCloud } from '../shared/cloud';
 import { Overview } from './pages/Overview';
 import { AiPage } from './pages/AiPage';
 import { DevicesPage } from './pages/DevicesPage';
@@ -26,7 +27,7 @@ export function AdminApp() {
   const [hasKey] = useState(() => !!takeAdminKey());
   const [forbidden, setForbidden] = useState(false);
   useEffect(() => setForbiddenHandler(() => setForbidden(true)), []);
-  if (!hasKey || forbidden) return <NoAccess />;
+  if (!hasKey || forbidden) return inCloud() ? <CloudSignIn rejected={forbidden} /> : <NoAccess />;
   return <Shell />;
 }
 
@@ -52,6 +53,41 @@ function NoAccess() {
           chat at the server’s main address after pairing.
         </p>
       </div>
+    </div>
+  );
+}
+
+/** The online dashboard: the owner pastes the private link from the Local AI Server app (tray menu → "Copy online dashboard link"). */
+function CloudSignIn({ rejected }: { rejected: boolean }) {
+  const [link, setLink] = useState('');
+  const [error, setError] = useState<string | null>(
+    rejected ? 'This link no longer works, or managing from the online dashboard is switched off on that computer.' : null,
+  );
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    signOutAdmin();
+    if (applyAdminLink(link.trim())) location.reload();
+    else setError('That is not a dashboard link. Copy it again from the Local AI Server app.');
+  }
+  return (
+    <div className="center-page">
+      <form className="card panel stack" onSubmit={submit}>
+        <Brand />
+        <div>
+          <h1>Manage your AI computer</h1>
+          <p className="muted">
+            On the computer that runs Local AI Server, open the tray menu and choose <strong>Open online dashboard</strong>, or
+            <strong> Copy online dashboard link</strong> and paste it here. The link is private: anyone who has it can manage that computer.
+          </p>
+        </div>
+        <label className="field">
+          <span>Private dashboard link</span>
+          <input type="password" autoComplete="off" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…/admin#host=…&key=…" />
+        </label>
+        {error && <div className="alert error">{error}</div>}
+        <button className="btn primary block" type="submit" disabled={!link.trim()}>Open dashboard</button>
+        <p className="muted small">Looking for the chat? <a href="/app">Open the device app</a>.</p>
+      </form>
     </div>
   );
 }

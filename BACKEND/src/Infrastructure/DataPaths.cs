@@ -18,6 +18,7 @@ public sealed class DataPaths(string root)
     public string Root { get; } = Path.GetFullPath(root);
     public string Database => Path.Combine(Root, "data.db");
     public string AdminKey => Path.Combine(Root, "admin.key");
+    public string HostKey => Path.Combine(Root, "host.key");
     public string EngineRoot => Path.Combine(Root, "engine");
     public string Models => Path.Combine(Root, "models");
     public string Downloads => Path.Combine(Root, "downloads");
