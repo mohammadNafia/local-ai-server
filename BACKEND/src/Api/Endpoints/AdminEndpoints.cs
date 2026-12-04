@@ -127,6 +127,8 @@ public static class AdminEndpoints
         admin.MapGet("/logs", (int? lines, DataPaths paths) => Results.Json(new { lines = TailLogs(paths, Math.Clamp(lines ?? 200, 1, 2000)) }));
         admin.MapGet("/settings", async (SettingsService settings, ServerOptions options, CancellationToken ct) =>
             Results.Json(new { settings = await settings.GetAsync(ct), port = options.Port, dataDirectory = options.DataDirectory, listenOnLan = options.ListenOnLan }));
+        admin.MapGet("/remote", (IRemoteAccess remote) =>
+            Results.Json(new { state = remote.State, publicUrl = remote.PublicUrl, lastError = remote.LastError, connectedSince = remote.ConnectedSince }));
         admin.MapPut("/settings", async (ServerSettings body, SettingsService settings, CancellationToken ct) =>
             Results.Json(await settings.UpdateAsync(_ => body, Actor, ct)));
 

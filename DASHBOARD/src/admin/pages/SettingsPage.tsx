@@ -16,7 +16,11 @@ type Settings = {
   forceCpu: boolean;
   startWithWindows: boolean;
   systemPrompt: string;
+  remoteAccessEnabled: boolean;
+  relayUrl: string | null;
+  relaySecret: string | null;
 };
+type Remote = { state: 'off' | 'connecting' | 'connected' | 'error'; publicUrl: string | null; lastError: string | null; connectedSince: string | null };
 type SettingsResponse = { settings: Settings; port: number; dataDirectory: string; listenOnLan: boolean };
 type Audit = { id: number; at: string; type: string; actor: string; detail: string };
 
@@ -41,6 +45,19 @@ function Num({ label, hint, value, onChange, min, max }: { label: string; hint: 
       <small>{hint}</small>
     </label>
   );
+}
+
+function RemoteStatus() {
+  const { data } = usePoll<Remote>('/remote', 3000);
+  if (!data || data.state === 'off') return null;
+  const tone = data.state === 'connected' ? 'ok' : data.state === 'error' ? 'error' : 'info';
+  const text =
+    data.state === 'connected'
+      ? `Connected. Devices anywhere can open ${data.publicUrl} and enter the pairing code.`
+      : data.state === 'connecting'
+        ? 'Connecting to the relay…'
+        : `Not connected: ${data.lastError ?? 'unknown error'} Retrying automatically.`;
+  return <div className={'alert ' + tone}>{text}</div>;
 }
 
 function General() {
@@ -91,10 +108,30 @@ function General() {
           <dt>Port</dt>
           <dd>{data.port} (change in appsettings.json; needs a restart)</dd>
           <dt>Listening</dt>
-          <dd>{data.listenOnLan ? 'local network' : 'this computer only'}</dd>
+          <dd>{data.settings.remoteAccessEnabled ? 'internet (through the relay) only' : data.listenOnLan ? 'local network' : 'this computer only'}</dd>
           <dt>Data folder</dt>
           <dd className="mono">{data.dataDirectory}</dd>
         </dl>
+      </div>
+      <div className="card stack">
+        <h2>Internet access</h2>
+        <p className="muted small">
+          Lets phones and computers anywhere in the world use this AI, through your relay server (for example on Railway). This computer
+          connects out to the relay, so no router setup is needed. While it is on, devices can only connect through the internet address;
+          the QR code and pairing code point there.
+        </p>
+        <Check label="Allow access over the internet" hint="Internet-only: direct connections on the local network are refused while this is on." checked={form.remoteAccessEnabled} onChange={(v) => set('remoteAccessEnabled', v)} />
+        <label className="field">
+          <span>Relay address</span>
+          <input type="url" placeholder="https://my-relay.up.railway.app" value={form.relayUrl ?? ''} onChange={(e) => set('relayUrl', e.target.value || null)} />
+          <small>The public https address of your relay.</small>
+        </label>
+        <label className="field">
+          <span>Relay secret</span>
+          <input type="password" autoComplete="off" value={form.relaySecret ?? ''} onChange={(e) => set('relaySecret', e.target.value || null)} />
+          <small>The same value as RELAY_SECRET on the relay (at least 24 characters).</small>
+        </label>
+        <RemoteStatus />
       </div>
       <details className="card">
         <summary style={{ fontSize: 15, fontWeight: 600, color: 'var(--ink)', margin: 0 }}>Advanced</summary>

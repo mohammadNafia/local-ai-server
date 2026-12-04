@@ -76,6 +76,7 @@ public static class LocalAiServerApp
 
         var app = builder.Build();
         app.UseFriendlyErrors();
+        app.UseMiddleware<RelayGateMiddleware>();
         app.UseMiddleware<SecurityHeadersMiddleware>();
         app.UseRateLimiter();
         app.UseDefaultFiles();

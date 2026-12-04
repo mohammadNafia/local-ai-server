@@ -24,6 +24,15 @@ public sealed record ServerSettings
     /// <summary>Start with Windows (handled by the Local Hub application).</summary>
     public bool StartWithWindows { get; init; }
     public string SystemPrompt { get; init; } = DefaultSystemPrompt;
+    /// <summary>
+    /// Internet access through a relay: the server dials out to <see cref="RelayUrl"/> so devices anywhere can pair and chat. While on,
+    /// the server is internet-only: devices must come through the relay (direct LAN connections are refused, discovery is off).
+    /// </summary>
+    public bool RemoteAccessEnabled { get; init; }
+    /// <summary>The relay's public address, e.g. https://my-relay.up.railway.app.</summary>
+    public string? RelayUrl { get; init; }
+    /// <summary>The shared secret the relay expects from this computer (the relay's RELAY_SECRET).</summary>
+    public string? RelaySecret { get; init; }
 
     public const string DefaultSystemPrompt =
         "You are a helpful, honest assistant. Answer clearly and concisely. If you are not sure about something, say so.";
@@ -44,7 +53,15 @@ public sealed record ServerSettings
         Require(ContextTokens is >= 1024 and <= 65536, "Context must be between 1024 and 65536 tokens.");
         Require(MaxReplyTokens is >= 64 && MaxReplyTokens <= ContextTokens / 2, "Reply length must be at least 64 tokens and at most half the context.");
         Require((SystemPrompt ?? string.Empty).Length <= 4000, "System prompt must be at most 4000 characters.");
-        return this with { ServerName = name, SystemPrompt = string.IsNullOrWhiteSpace(SystemPrompt) ? DefaultSystemPrompt : SystemPrompt.Trim() };
+        var relayUrl = string.IsNullOrWhiteSpace(RelayUrl) ? null : RelayUrl.Trim().TrimEnd('/');
+        var relaySecret = string.IsNullOrWhiteSpace(RelaySecret) ? null : RelaySecret.Trim();
+        if (relayUrl is not null)
+            Require(Uri.TryCreate(relayUrl, UriKind.Absolute, out var u) && (u.Scheme == "https" || (u.Scheme == "http" && u.IsLoopback))
+                    && string.IsNullOrEmpty(u.Query) && string.IsNullOrEmpty(u.Fragment) && u.AbsolutePath == "/",
+                "Relay address must be an https:// address such as https://my-relay.up.railway.app.");
+        if (relaySecret is not null) Require(relaySecret.Length is >= 24 and <= 200, "Relay secret must be 24–200 characters.");
+        if (RemoteAccessEnabled) Require(relayUrl is not null && relaySecret is not null, "Internet access needs the relay address and the relay secret.");
+        return this with { ServerName = name, RelayUrl = relayUrl, RelaySecret = relaySecret, SystemPrompt = string.IsNullOrWhiteSpace(SystemPrompt) ? DefaultSystemPrompt : SystemPrompt.Trim() };
     }
 }
 

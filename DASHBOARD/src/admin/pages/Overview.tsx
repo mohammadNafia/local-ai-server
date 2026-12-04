@@ -84,7 +84,7 @@ export function Overview({ go }: { go: (p: Page) => void }) {
       <div className="grid wide" style={{ marginTop: 16 }}>
         <div className="card">
           <h3>Connect a device</h3>
-          <p className="muted small">Phones and computers on the same Wi-Fi reach this server at:</p>
+          <p className="muted small">Phones and computers reach this server at:</p>
           <ul style={{ margin: '0 0 12px', paddingLeft: 18 }}>
             {o.urls.map((u) => (
               <li key={u} className="mono">

@@ -222,7 +222,7 @@ export function Chat({ backend, disabledReason }: { backend: ChatBackend; disabl
           {messages.length === 0 && (
             <div className="empty">
               <p className="empty-title">Ask anything.</p>
-              <p className="muted">Answers are generated on the host computer. Nothing leaves your local network.</p>
+              <p className="muted">Answers are generated on the host computer, not by a cloud AI service.</p>
             </div>
           )}
           {messages.map((m, i) => (

@@ -52,6 +52,9 @@ public static class DependencyInjection
         services.TryAddSingleton<ISystemMetrics, SystemMetrics>();
         services.TryAddSingleton<INetworkInfo, NetworkInfo>();
         services.TryAddSingleton<INetworkDiscovery, MdnsDiscovery>();
+        services.TryAddSingleton<RelayForwardingKey>();
+        services.TryAddSingleton<RelayConnector>();
+        services.TryAddSingleton<IRemoteAccess>(sp => sp.GetRequiredService<RelayConnector>());
 
         services.TryAddSingleton<SettingsService>();
         services.TryAddSingleton<PairingService>();

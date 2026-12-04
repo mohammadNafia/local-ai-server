@@ -163,6 +163,20 @@ public interface INetworkDiscovery
     Task StopAsync();
 }
 
+/// <summary>The outbound tunnel to the internet relay (devices anywhere reach the server through it).</summary>
+public interface IRemoteAccess
+{
+    /// <summary>The relay's public address while internet access is switched on (whether or not the tunnel is up right now).</summary>
+    string? PublicUrl { get; }
+    /// <summary>off, connecting, connected or error.</summary>
+    string State { get; }
+    string? LastError { get; }
+    DateTimeOffset? ConnectedSince { get; }
+    /// <summary>Start, restart or stop the tunnel to match the settings.</summary>
+    Task ApplyAsync(bool enabled, string? relayUrl, string? relaySecret);
+    Task StopAsync();
+}
+
 public interface IQrCodeRenderer
 {
     string Svg(string text);

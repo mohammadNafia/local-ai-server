@@ -61,7 +61,7 @@ function PairingPanel() {
           <div className="stack">
             <div>
               <p style={{ margin: 0 }}>
-                <strong>1.</strong> Connect the phone, tablet or computer to the same Wi-Fi as this computer.
+                <strong>1.</strong> Connect the phone, tablet or computer to the internet (or to the same Wi-Fi as this computer when internet access is off in Settings).
               </p>
               <p style={{ margin: 0 }}>
                 <strong>2.</strong> Scan the QR code with its camera.

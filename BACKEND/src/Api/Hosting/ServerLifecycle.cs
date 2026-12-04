@@ -17,6 +17,7 @@ public sealed class ServerLifecycle(
     InferenceQueue queue,
     RuntimeCoordinator coordinator,
     INetworkDiscovery discovery,
+    IRemoteAccess remote,
     ILocalInferenceRuntime runtime,
     IAuditLog audit,
     AdminKeyStore adminKey,
@@ -34,7 +35,9 @@ public sealed class ServerLifecycle(
         log.LogInformation("Local AI Server {Version} starting on port {Port} ({Scope}); data in {Dir}", options.Version, options.Port,
             options.ListenOnLan ? "LAN" : "loopback only", options.DataDirectory);
         await coordinator.InitializeAsync(ct);
-        if (s.DiscoveryEnabled && options.ListenOnLan) await StartDiscoveryAsync(s);
+        // internet-only mode: no LAN announcement, devices come through the relay
+        if (s.DiscoveryEnabled && options.ListenOnLan && !s.RemoteAccessEnabled) await StartDiscoveryAsync(s);
+        await remote.ApplyAsync(s.RemoteAccessEnabled, s.RelayUrl, s.RelaySecret);
     }
 
     private Task StartDiscoveryAsync(ServerSettings s) => discovery.StartAsync(new DiscoveryAdvertisement(s.ServerName, options.DiscoveryHostName, options.Port,
@@ -49,11 +52,12 @@ public sealed class ServerLifecycle(
             try
             {
                 if (options.ListenOnLan && (before.DiscoveryEnabled != after.DiscoveryEnabled || before.ServerName != after.ServerName
-                                            || before.OpenAiApiEnabled != after.OpenAiApiEnabled))
+                                            || before.OpenAiApiEnabled != after.OpenAiApiEnabled || before.RemoteAccessEnabled != after.RemoteAccessEnabled))
                 {
                     await discovery.StopAsync();
-                    if (after.DiscoveryEnabled) await StartDiscoveryAsync(after);
+                    if (after.DiscoveryEnabled && !after.RemoteAccessEnabled) await StartDiscoveryAsync(after);
                 }
+                await remote.ApplyAsync(after.RemoteAccessEnabled, after.RelayUrl, after.RelaySecret);
                 // the engine's slot count and context size are fixed at load: reload when they change
                 var reload = before.MaxConcurrentRequests != after.MaxConcurrentRequests || before.ContextTokens != after.ContextTokens
                              || before.ForceCpu != after.ForceCpu;
@@ -75,6 +79,7 @@ public sealed class ServerLifecycle(
     {
         settings.Changed -= OnSettingsChanged;
         await discovery.StopAsync();
+        await remote.StopAsync();
         await runtime.DisposeAsync();
         try { await audit.WriteAsync(AuditEventTypes.ServerStopped, "system", "shutdown", CancellationToken.None); }
         catch (Exception e) { log.LogDebug("Could not audit shutdown: {Message}", e.Message); }

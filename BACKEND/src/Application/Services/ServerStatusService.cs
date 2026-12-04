@@ -43,20 +43,22 @@ public sealed class ServerStatusService(
     INetworkDiscovery discovery,
     IDatabaseHealth database,
     IClock clock,
-    ServerOptions options)
+    ServerOptions options,
+    IRemoteAccess remote)
 {
     public DateTimeOffset StartedAt { get; } = clock.UtcNow;
 
     public IReadOnlyList<string> Urls()
     {
+        if (remote.PublicUrl is { } publicUrl) return [publicUrl];
         var list = network.LanAddresses().Select(a => $"http://{a}:{options.Port}").ToList();
         if (discovery.AdvertisedHostName is { } host) list.Add($"http://{host}:{options.Port}");
         return list;
     }
 
     /// <summary>The address a QR code should carry: the best LAN address (never "localhost": a phone cannot reach that).</summary>
-    public string PreferredUrl() =>
-        network.LanAddresses().FirstOrDefault() is { } ip ? $"http://{ip}:{options.Port}" : $"http://127.0.0.1:{options.Port}";
+    public string PreferredUrl() => remote.PublicUrl ?? (
+        network.LanAddresses().FirstOrDefault() is { } ip ? $"http://{ip}:{options.Port}" : $"http://127.0.0.1:{options.Port}");
 
     public async Task<Overview> OverviewAsync(CancellationToken ct)
     {
@@ -88,7 +90,7 @@ public sealed class ServerStatusService(
         try { db = await database.PingAsync(ct); }
         catch (Exception) { db = false; }
         var lan = network.LanAddresses().Count > 0;
-        var net = !options.ListenOnLan ? "loopback_only" : lan ? (discovery.IsRunning ? "healthy" : "healthy_no_discovery") : "no_lan";
+        var net = remote.PublicUrl is not null ? "internet_" + remote.State : !options.ListenOnLan ? "loopback_only" : lan ? (discovery.IsRunning ? "healthy" : "healthy_no_discovery") : "no_lan";
         return new HealthReport("healthy", runtime, rt.LoadedModelId is null ? "not_loaded" : "loaded", db ? "healthy" : "error", net, rt.LoadedModelId,
             rt.LastError);
     }
