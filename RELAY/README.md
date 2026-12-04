@@ -12,6 +12,8 @@ The relay stores nothing and runs no AI. Pairing, approval, device tokens and th
 
 ## Deploy on Railway
 
+(This project's relay: service `relay` in Railway project `local-ai-relay`, deployed from this repo with root directory `/RELAY`.)
+
 1. Create a project and a service from this `RELAY/` folder (`railway up` from inside it, or connect the repo and set the root
    directory to `RELAY`). Railway detects Node and runs `npm start`.
 2. Set the variable **`RELAY_SECRET`** to a long random value (at least 24 characters). The relay refuses to start without it.
