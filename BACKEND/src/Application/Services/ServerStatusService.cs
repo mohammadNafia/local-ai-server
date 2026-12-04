@@ -50,7 +50,7 @@ public sealed class ServerStatusService(
 
     public IReadOnlyList<string> Urls()
     {
-        if (remote.PublicUrl is { } publicUrl) return [publicUrl];
+        if (remote.PublicUrl is { } publicUrl) return [publicUrl + "/app"]; // the device app in the cloud (the landing page is "/")
         var list = network.LanAddresses().Select(a => $"http://{a}:{options.Port}").ToList();
         if (discovery.AdvertisedHostName is { } host) list.Add($"http://{host}:{options.Port}");
         return list;

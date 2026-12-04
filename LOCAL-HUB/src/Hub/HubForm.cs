@@ -206,7 +206,7 @@ internal sealed class HubForm : Form
         using (var ms = new MemoryStream(png)) _qr.Image = new Bitmap(Image.FromStream(ms));
         old?.Dispose();
         _code.Text = _ticket.ManualCode.Length == 8 ? _ticket.ManualCode[..4] + "-" + _ticket.ManualCode[4..] : _ticket.ManualCode;
-        var baseUrl = new Uri(url).GetLeftPart(UriPartial.Authority);
+        var baseUrl = _app.Services.GetRequiredService<ServerStatusService>().Urls().FirstOrDefault() ?? new Uri(url).GetLeftPart(UriPartial.Authority);
         _qrHint.Text = $"No camera? Open {baseUrl} on the device (anywhere in the world) and enter this pairing key:";
     }
 
