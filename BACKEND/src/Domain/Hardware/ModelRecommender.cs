@@ -21,7 +21,17 @@ public enum Suitability
     TooLarge,
 }
 
-public sealed record ModelFit(string ModelId, Suitability Suitability, bool RunsOnGpu, string Reason);
+/// <summary>
+/// How one model fits this computer. <see cref="NeededBytes"/> and <see cref="AvailableBytes"/> are the memory the model needs and the memory
+/// it would use (video memory when <see cref="RunsOnGpu"/>, system RAM otherwise), so clients can explain the result in any language.
+/// </summary>
+public sealed record ModelFit(string ModelId, Suitability Suitability, bool RunsOnGpu, string Reason)
+{
+    public long NeededBytes { get; init; }
+    public long AvailableBytes { get; init; }
+    /// <summary>gpu, cpu, or cpuNoAvx2 (runs on a processor without AVX2: slow).</summary>
+    public string Basis { get; init; } = "cpu";
+}
 
 public sealed record Recommendation(HardwareClass Class, string? RecommendedModelId, IReadOnlyList<ModelFit> Models, IReadOnlyList<string> Notes);
 
@@ -31,7 +41,8 @@ public sealed record Recommendation(HardwareClass Class, string? RecommendedMode
 /// <item>A model "runs on the GPU" when a discrete GPU has dedicated memory for every layer (<see cref="ModelDefinition.VramNeededBytes"/>).</item>
 /// <item>Otherwise it runs on the CPU and needs <see cref="ModelDefinition.CpuRamNeededBytes"/> of system RAM; the catalog's
 /// <c>recommendedRam</c> separates Good from Possible; below <c>minRam</c> it is TooLarge.</item>
-/// <item>The recommended model is the largest Good one; when none is Good, the smallest Possible one.</item>
+/// <item>The recommended model is the largest Good general-chat model; when none is Good, the smallest Possible one. Specialist models
+/// (coding only) are never the general recommendation; <see cref="UseCaseRecommender"/> recommends them for their own use.</item>
 /// <item>A CPU without AVX2 and without a usable GPU is marked Possible at best: llama.cpp still runs but very slowly.</item>
 /// </list>
 /// </summary>
@@ -72,13 +83,19 @@ public static class ModelRecommender
                 s = Suitability.Possible;
                 reason = hw.Avx2 ? $"Runs on the processor, but {Gb(m.RecommendedRamBytes)} of memory is recommended." : "Runs, but slowly on this processor.";
             }
-            fits.Add(new ModelFit(m.Id, s, onGpu, reason));
+            fits.Add(new ModelFit(m.Id, s, onGpu, reason)
+            {
+                NeededBytes = onGpu ? m.VramNeededBytes : m.CpuRamNeededBytes,
+                AvailableBytes = onGpu ? gpu!.VramBytes!.Value : hw.TotalRamBytes,
+                Basis = onGpu ? "gpu" : hw.Avx2 ? "cpu" : "cpuNoAvx2",
+            });
         }
 
-        var good = fits.Where(f => f.Suitability == Suitability.Good).ToList();
+        var general = catalog.Where(m => m.Serves(ModelUses.Chat)).Select(m => m.Id).ToHashSet();
+        var good = fits.Where(f => f.Suitability == Suitability.Good && general.Contains(f.ModelId)).ToList();
         var recommended = good.Count > 0
             ? good.Last().ModelId
-            : fits.FirstOrDefault(f => f.Suitability == Suitability.Possible)?.ModelId;
+            : fits.FirstOrDefault(f => f.Suitability == Suitability.Possible && general.Contains(f.ModelId))?.ModelId;
 
         HardwareClass cls;
         if (recommended is null) cls = HardwareClass.Unsupported;

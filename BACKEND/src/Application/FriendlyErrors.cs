@@ -20,6 +20,10 @@ public static class FriendlyErrors
     public const string NotEnoughDisk = "NOT_ENOUGH_DISK";
     public const string DownloadFailed = "DOWNLOAD_FAILED";
     public const string ChecksumMismatch = "CHECKSUM_MISMATCH";
+    public const string LocalFileOnly = "LOCAL_FILE_ONLY";
+    public const string HubUnavailable = "HUB_UNAVAILABLE";
+    public const string LocalModelMissing = "LOCAL_MODEL_MISSING";
+    public const string HubGated = "HUB_GATED";
 
     public static string For(string code) => code switch
     {
@@ -37,6 +41,10 @@ public static class FriendlyErrors
         NotEnoughDisk => "There is not enough free disk space for this model.",
         DownloadFailed => "The download failed. Check the internet connection and try again.",
         ChecksumMismatch => "Model verification failed: the file is damaged. Repair the download?",
+        LocalFileOnly => "This model is a file that was already on this computer. It is used where it is and cannot be downloaded or repaired here.",
+        HubUnavailable => "Hugging Face could not be reached. Check the internet connection; models already on this computer keep working.",
+        HubGated => "This model needs a signed-in Hugging Face account and an accepted licence, which the server does not use. Choose another repository.",
+        LocalModelMissing => "That model file is no longer where it was found. Scan this computer again.",
         RuntimeErrors.EngineNotInstalled => "The AI engine is not installed yet. Install a model to set it up.",
         RuntimeErrors.EngineDownloadFailed => "The AI engine could not be downloaded. Check the internet connection and try again.",
         RuntimeErrors.Unsupported => "This computer's system is not supported by the built-in AI engine.",

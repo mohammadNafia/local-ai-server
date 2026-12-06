@@ -13,7 +13,7 @@ public sealed class FileModelStore(DataPaths paths, VerifiedDownloader downloade
 {
     public string ModelsDirectory => paths.Models;
 
-    public string PathFor(ModelDefinition model) => Path.Combine(paths.Models, model.FileName);
+    public string PathFor(ModelDefinition model) => model.LocalPath ?? Path.Combine(paths.Models, model.FileName);
 
     private string Marker(ModelDefinition model) => PathFor(model) + ".verified";
 
@@ -22,6 +22,11 @@ public sealed class FileModelStore(DataPaths paths, VerifiedDownloader downloade
     public ModelFileState GetState(ModelDefinition model)
     {
         var file = PathFor(model);
+        if (model.IsExternal)
+        {
+            if (!File.Exists(file)) return ModelFileState.NotInstalled;
+            return new FileInfo(file).Length == model.SizeBytes ? ModelFileState.Installed : ModelFileState.Corrupt;
+        }
         if (File.Exists(file))
         {
             var sizeOk = new FileInfo(file).Length == model.SizeBytes;
@@ -31,10 +36,11 @@ public sealed class FileModelStore(DataPaths paths, VerifiedDownloader downloade
         return File.Exists(Partial(model)) ? ModelFileState.Partial : ModelFileState.NotInstalled;
     }
 
-    public long PartialBytes(ModelDefinition model) => File.Exists(Partial(model)) ? new FileInfo(Partial(model)).Length : 0;
+    public long PartialBytes(ModelDefinition model) => !model.IsExternal && File.Exists(Partial(model)) ? new FileInfo(Partial(model)).Length : 0;
 
     public async Task DownloadAsync(ModelDefinition model, IProgress<DownloadProgress> progress, CancellationToken ct)
     {
+        if (model.IsExternal) throw new Application.AppException(Application.FriendlyErrors.LocalFileOnly);
         Directory.CreateDirectory(paths.Models);
         await downloader.DownloadAsync(model.DownloadUrl, model.Sha256, model.SizeBytes, PathFor(model), progress, ct);
         await File.WriteAllTextAsync(Marker(model), model.Sha256, CancellationToken.None);
@@ -45,6 +51,9 @@ public sealed class FileModelStore(DataPaths paths, VerifiedDownloader downloade
     {
         var file = PathFor(model);
         if (!File.Exists(file)) return false;
+        if (model.IsExternal)
+            return new FileInfo(file).Length == model.SizeBytes
+                   && (model.Sha256.Length == 0 || string.Equals(await VerifiedDownloader.HashFileAsync(file, ct), model.Sha256, StringComparison.OrdinalIgnoreCase));
         var ok = new FileInfo(file).Length == model.SizeBytes
                  && string.Equals(await VerifiedDownloader.HashFileAsync(file, ct), model.Sha256, StringComparison.OrdinalIgnoreCase);
         if (ok)
@@ -58,6 +67,12 @@ public sealed class FileModelStore(DataPaths paths, VerifiedDownloader downloade
 
     public void Delete(ModelDefinition model)
     {
+        if (model.IsExternal)
+        {
+            // the host's own file: forget it, never delete it
+            _ = ForgetAsync(model);
+            return;
+        }
         foreach (var f in new[] { Marker(model), PathFor(model), Partial(model) })
             if (File.Exists(f)) File.Delete(f);
         _ = ForgetAsync(model);
@@ -65,6 +80,7 @@ public sealed class FileModelStore(DataPaths paths, VerifiedDownloader downloade
 
     public void DiscardPartial(ModelDefinition model)
     {
+        if (model.IsExternal) return;
         try { if (File.Exists(Partial(model))) File.Delete(Partial(model)); }
         catch (IOException) { }
     }

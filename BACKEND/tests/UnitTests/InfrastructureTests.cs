@@ -291,3 +291,96 @@ public class LoggingTests
     public void Secrets_are_redacted(string input, string mustNotRemain) =>
         Assert.DoesNotContain(mustNotRemain, JsonFileLoggerProvider.Redact(input));
 }
+
+public class LocalModelTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "lai-local-" + Guid.NewGuid().ToString("N"));
+
+    public LocalModelTests() => Directory.CreateDirectory(_dir);
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_dir, true); } catch (IOException) { }
+    }
+
+    private static ModelDefinition External(string path, long size) =>
+        new("ollama-x", ModelTier.Fast, "x", "d", Path.GetFileName(path), "", "", size, 1L << 30, 1L << 30, 8192, "", "", "", "")
+        {
+            Origin = ModelOrigins.Ollama,
+            LocalPath = path,
+        };
+
+    [Fact]
+    public async Task External_models_are_used_in_place_and_never_deleted()
+    {
+        var paths = new DataPaths(Path.Combine(_dir, "data"));
+        paths.EnsureCreated();
+        var db = new SqliteDatabase(paths.Database);
+        await db.MigrateAsync();
+        var store = new FileModelStore(paths, new VerifiedDownloader(new HttpClient()), db);
+        var userFile = Path.Combine(_dir, "user", "my-model.gguf");
+        Directory.CreateDirectory(Path.GetDirectoryName(userFile)!);
+        await File.WriteAllBytesAsync(userFile, new byte[2048]);
+        var model = External(userFile, 2048);
+
+        Assert.Equal(userFile, store.PathFor(model));
+        Assert.Equal(ModelFileState.Installed, store.GetState(model));
+        Assert.True(await store.VerifyAsync(model, CancellationToken.None));
+        store.DiscardPartial(model);
+        store.Delete(model);
+        Assert.True(File.Exists(userFile));
+        Assert.Equal(new[] { "my-model.gguf" }, Directory.GetFiles(Path.GetDirectoryName(userFile)!).Select(Path.GetFileName));
+        var e = await Assert.ThrowsAsync<AppException>(() => store.DownloadAsync(model, new SyncProgress<DownloadProgress>(_ => { }), CancellationToken.None));
+        Assert.Equal(FriendlyErrors.LocalFileOnly, e.Code);
+
+        // a file that changed size is reported, not used
+        await File.WriteAllBytesAsync(userFile, new byte[100]);
+        Assert.Equal(ModelFileState.Corrupt, store.GetState(model));
+        File.Delete(userFile);
+        Assert.Equal(ModelFileState.NotInstalled, store.GetState(model));
+    }
+
+    [Fact]
+    public async Task User_registry_round_trips_and_is_merged_after_the_catalog()
+    {
+        var file = Path.Combine(_dir, "user-models.json");
+        var registry = new LocalAiServer.Infrastructure.Catalog.JsonUserModelRegistry(file);
+        var path = Path.Combine(_dir, "a.gguf");
+        await registry.AddAsync(External(path, 10), CancellationToken.None);
+        var reloaded = new LocalAiServer.Infrastructure.Catalog.JsonUserModelRegistry(file);
+        var m = Assert.Single(reloaded.Models);
+        Assert.Equal(path, m.LocalPath);
+        Assert.Equal(ModelOrigins.Ollama, m.Origin);
+
+        var catalog = new LocalAiServer.Infrastructure.Catalog.CompositeModelCatalog(TestCatalog.Real(), reloaded);
+        Assert.Equal("ollama-x", catalog.Models.Last().Id);
+        Assert.NotNull(catalog.Find("OLLAMA-X"));
+        Assert.True(await reloaded.RemoveAsync("ollama-x", CancellationToken.None));
+        Assert.Empty(new LocalAiServer.Infrastructure.Catalog.JsonUserModelRegistry(file).Models);
+    }
+
+    [Theory]
+    [InlineData("registry.ollama.ai/library/qwen3/0.6b", "qwen3:0.6b")]
+    [InlineData("registry.ollama.ai/someone/tool/latest", "someone/tool:latest")]
+    [InlineData("hf.co/bartowski/Llama-3.2-3B-Instruct-GGUF/Q4_K_M", "hf.co/bartowski/Llama-3.2-3B-Instruct-GGUF:Q4_K_M")]
+    public void Ollama_manifest_paths_become_model_names(string relative, string name) =>
+        Assert.Equal(name, LocalModelScanner.OllamaName(relative));
+
+    [Fact]
+    public async Task Scanner_reports_gguf_files_in_chosen_folders_only()
+    {
+        var folder = Path.Combine(_dir, "models");
+        Directory.CreateDirectory(Path.Combine(folder, "publisher", "repo"));
+        await File.WriteAllBytesAsync(Path.Combine(folder, "publisher", "repo", "Model-Q4_K_M.gguf"), new byte[16]);
+        await File.WriteAllBytesAsync(Path.Combine(folder, "publisher", "repo", "mmproj-f16.gguf"), new byte[16]);
+        await File.WriteAllBytesAsync(Path.Combine(folder, "notes.txt"), new byte[4]);
+        var paths = new DataPaths(Path.Combine(_dir, "data"));
+        var scanner = new LocalModelScanner(new HttpClient(new FakeFileServer([]) { DropAfterBytes = 0 }), paths);
+        var r = await scanner.ScanAsync([folder, Path.Combine(_dir, "missing")], [], CancellationToken.None);
+        var m = Assert.Single(r.Models, x => x.Runtime == "folder");
+        Assert.Equal("Model-Q4_K_M", m.Name);
+        Assert.Equal("Q4_K_M", m.Quantization);
+        Assert.True(m.UsableHere);
+        Assert.Equal("NOT_FOUND", r.Sources.Single(s => s.Location == Path.Combine(_dir, "missing")).Error);
+    }
+}

@@ -3,6 +3,9 @@ import { ApiError, request } from '../shared/api';
 import { Chat, type ChatBackend } from '../shared/Chat';
 import { clientHome, hostBase, inCloud, isHostId } from '../shared/cloud';
 import { clearSession, guessDevice, loadSession, saveSession, type DeviceSession } from './session';
+import { errorMessage } from '../shared/errors';
+import { useI18n } from '../shared/i18n';
+import { LangSwitch } from '../shared/LangSwitch';
 
 type ServerInfo = { name: string; model: { id: string; displayName: string; parameters: string } | null; runtime: string; ready: boolean; queue: { running: number; waiting: number } };
 
@@ -49,14 +52,18 @@ export function ClientApp() {
 }
 
 function Shell({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
+  const { t } = useI18n();
   return (
     <div className="client">
       <header className="client-header">
         <div className="brand">
           <span className="brand-mark" aria-hidden />
-          <span>Local AI Server</span>
+          <span lang="en">{t('app.name')}</span>
         </div>
-        <div style={{ marginLeft: 'auto' }}>{right}</div>
+        <div className="row" style={{ marginInlineStart: 'auto' }}>
+          {right}
+          <LangSwitch />
+        </div>
       </header>
       <div className="client-body">{children}</div>
     </div>
@@ -64,6 +71,7 @@ function Shell({ children, right }: { children: React.ReactNode; right?: React.R
 }
 
 function Pairing({ initialCode, notice, onPaired }: { initialCode: LinkCode | null; notice: string | null; onPaired: (s: DeviceSession) => void }) {
+  const { t } = useI18n();
   const guess = useMemo(() => guessDevice(), []);
   const [name, setName] = useState(guess.name);
   const [manual, setManual] = useState('');
@@ -89,7 +97,7 @@ function Pairing({ initialCode, notice, onPaired }: { initialCode: LinkCode | nu
         if (stopped) return;
         if (e instanceof ApiError && e.code !== 'NETWORK' && e.status !== 429) {
           setWaiting(null);
-          setError(e.message);
+          setError(errorMessage(t, e));
           return;
         }
       }
@@ -100,12 +108,12 @@ function Pairing({ initialCode, notice, onPaired }: { initialCode: LinkCode | nu
       stopped = true;
       clearTimeout(timer);
     };
-  }, [waiting, onPaired]);
+  }, [waiting, onPaired, t]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const code = initialCode?.code ?? manual.replace('-', '');
-    if (!code) return setError('Enter the pairing key shown on the AI computer.');
+    if (!code) return setError(t('client.enterKey'));
     setBusy(true);
     setError(null);
     try {
@@ -118,7 +126,7 @@ function Pairing({ initialCode, notice, onPaired }: { initialCode: LinkCode | nu
       });
       setWaiting({ requestId: r.requestId, pollSecret: r.pollSecret, hostId });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Pairing failed.');
+      setError(errorMessage(t, err) || t('client.pairFailed'));
     } finally {
       setBusy(false);
     }
@@ -129,9 +137,9 @@ function Pairing({ initialCode, notice, onPaired }: { initialCode: LinkCode | nu
       <div className="center-page">
         <div className="card panel" style={{ textAlign: 'center' }}>
           <div className="spinner" aria-hidden />
-          <h2>Waiting for the host to approve…</h2>
-          <p className="muted">On the AI computer, press <strong>Approve</strong> next to “{name}”.</p>
-          <button className="btn ghost" onClick={() => setWaiting(null)}>Cancel</button>
+          <h2>{t('client.waiting')}</h2>
+          <p className="muted">{t('client.waitingBody', { name })}</p>
+          <button className="btn ghost" onClick={() => setWaiting(null)}>{t('common.cancel')}</button>
         </div>
       </div>
     );
@@ -141,17 +149,15 @@ function Pairing({ initialCode, notice, onPaired }: { initialCode: LinkCode | nu
     <div className="center-page">
       <form className="card panel stack" onSubmit={submit}>
         <div>
-          <h1>Connect to the AI server</h1>
+          <h1 style={{ fontSize: 28 }}>{t('client.connect')}</h1>
           <p className="muted">
-            {initialCode
-              ? 'Your pairing code was read from the QR code. Give this device a name the host will recognise.'
-              : 'Type the pairing key shown on the AI computer (or scan its QR code).'}
+            {initialCode ? t('client.fromQr') : t('client.typeKey')}
           </p>
         </div>
         {notice && <div className="alert warn">{notice}</div>}
         {!initialCode && (
           <label className="field">
-            <span>Pairing key</span>
+            <span>{t('client.key')}</span>
             <input
               type="text"
               className="code-input"
@@ -162,18 +168,18 @@ function Pairing({ initialCode, notice, onPaired }: { initialCode: LinkCode | nu
               value={manual}
               onChange={(e) => setManual(formatKey(e.target.value))}
               placeholder="K7Q4-MX2P"
-              aria-label="8-character pairing key"
+              aria-label={t('client.keyAria')}
             />
           </label>
         )}
         <label className="field">
-          <span>Device name</span>
-          <input type="text" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} required />
-          <small>Shown to the host so they know who is asking.</small>
+          <span>{t('client.name')}</span>
+          <input type="text" dir="auto" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} required />
+          <small>{t('client.nameHint')}</small>
         </label>
         {error && <div className="alert error">{error}</div>}
         <button className="btn primary block" type="submit" disabled={busy || !name.trim() || (!initialCode && manual.replace('-', '').length !== 8)}>
-          {busy ? 'Connecting…' : 'Pair this device'}
+          {busy ? t('client.connecting') : t('client.pair')}
         </button>
       </form>
     </div>
@@ -181,6 +187,7 @@ function Pairing({ initialCode, notice, onPaired }: { initialCode: LinkCode | nu
 }
 
 function Paired({ session, onSignOut }: { session: DeviceSession; onSignOut: (msg: string | null) => void }) {
+  const { t } = useI18n();
   const [server, setServer] = useState<ServerInfo | null>(null);
   const [offline, setOffline] = useState(false);
   const headers = useCallback(() => ({ Authorization: `Bearer ${session.token}` }), [session.token]);
@@ -188,9 +195,9 @@ function Paired({ session, onSignOut }: { session: DeviceSession; onSignOut: (ms
 
   const onAuthError = useCallback(
     (e: ApiError) => {
-      if (e.code === 'UNAUTHORIZED' || e.code === 'DEVICE_REVOKED') onSignOut(e.message);
+      if (e.code === 'UNAUTHORIZED' || e.code === 'DEVICE_REVOKED') onSignOut(errorMessage(t, e));
     },
-    [onSignOut],
+    [onSignOut, t],
   );
 
   useEffect(() => {
@@ -230,24 +237,24 @@ function Paired({ session, onSignOut }: { session: DeviceSession; onSignOut: (ms
   );
 
   const status = offline ? (
-    <span className="badge err"><span className="dot" /> AI computer offline</span>
+    <span className="badge err"><span className="dot" /> {t('client.offline')}</span>
   ) : !server ? null : server.ready ? (
-    <span className="badge ok"><span className="dot" /> {server.model?.displayName ?? 'AI'} ready</span>
+    <span className="badge ok"><span className="dot" /> {server.model ? <bdi>{t('client.ready', { model: server.model.displayName })}</bdi> : t('client.aiReady')}</span>
   ) : server.model ? (
-    <span className="badge warn"><span className="dot" /> {server.model.displayName}: {server.runtime === 'starting' ? 'starting' : 'loads on first question'}</span>
+    <span className="badge warn"><span className="dot" /> <bdi>{server.model.displayName}</bdi>: {server.runtime === 'starting' ? t('client.starting') : t('client.firstQuestion')}</span>
   ) : (
-    <span className="badge err"><span className="dot" /> No model installed</span>
+    <span className="badge err"><span className="dot" /> {t('client.noModel')}</span>
   );
 
-  const disabledReason = server && !server.model ? 'The host has not installed an AI model yet.' : null;
+  const disabledReason = server && !server.model ? t('client.noModelReason') : null;
 
   return (
     <Shell
       right={
         <div className="row">
           {status}
-          <button className="btn ghost small" title={`Paired as ${session.deviceName}`} onClick={() => confirm('Forget this pairing on this device?') && onSignOut(null)}>
-            {session.serverName ?? 'Server'} ⏏
+          <button className="btn ghost small" title={t('client.pairedAs', { name: session.deviceName })} onClick={() => confirm(t('client.forget')) && onSignOut(null)}>
+            <bdi>{session.serverName ?? t('client.server')}</bdi> ⏏
           </button>
         </div>
       }

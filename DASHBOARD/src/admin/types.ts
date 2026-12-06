@@ -1,6 +1,6 @@
 export type Job = {
   id: string;
-  status: 'queued' | 'downloading' | 'verifying' | 'completed' | 'failed' | 'cancelled';
+  status: 'queued' | 'downloading' | 'verifying' | 'completed' | 'failed' | 'cancelled' | 'paused';
   doneBytes: number;
   totalBytes: number;
   bytesPerSecond: number | null;
@@ -103,6 +103,32 @@ export type ModelDef = {
   parameters: string;
   quantization: string;
   license: string;
+  details: ModelDetails;
+  origin: 'catalog' | 'huggingface' | 'local' | 'ollama' | 'lmstudio';
+  localPath: string | null;
+  isExternal: boolean;
+};
+
+export type ModelText = { displayName: string | null; description: string | null; strengths: string[]; limitations: string[] };
+export type ModelDetails = {
+  provider: string;
+  uses: string[];
+  arabic: 'yes' | 'limited' | 'no' | null;
+  sourceUrl: string | null;
+  text: Record<string, ModelText>;
+  estimated: boolean;
+};
+
+export type Suitability = 'good' | 'possible' | 'tooLarge';
+/** basis: gpu = fits in video memory, cpu = system memory, cpuNoAvx2 = system memory on a processor without AVX2 (slow). */
+export type Fit = {
+  modelId: string;
+  suitability: Suitability;
+  runsOnGpu: boolean;
+  reason: string;
+  neededBytes: number;
+  availableBytes: number;
+  basis: 'gpu' | 'cpu' | 'cpuNoAvx2';
 };
 
 export type ModelView = {
@@ -112,7 +138,7 @@ export type ModelView = {
   active: boolean;
   loaded: boolean;
   job: Job | null;
-  fit: { modelId: string; suitability: 'good' | 'possible' | 'tooLarge'; runsOnGpu: boolean; reason: string } | null;
+  fit: Fit | null;
 };
 
 export type ModelsResponse = {
@@ -123,7 +149,75 @@ export type ModelsResponse = {
   engine: Job | null;
   freeDiskBytes: number | null;
   modelsDirectory: string;
+  headroomBytes: number;
+  catalogUpdatedAt: string | null;
+  sources: SourceStatus;
 };
+
+export type SourceCheck = {
+  modelId: string;
+  repoId: string | null;
+  available: boolean;
+  error: string | null;
+  downloads: number | null;
+  likes: number | null;
+  repoLastModified: string | null;
+  newerRevision: boolean;
+};
+export type SourceStatus = { catalogUpdatedAt: string | null; checkedAt: string | null; checks: SourceCheck[] };
+
+export type UseCaseChoice = {
+  modelId: string;
+  suitability: Suitability;
+  runsOnGpu: boolean;
+  sizeBytes: number;
+  neededBytes: number;
+  availableBytes: number;
+  basis: Fit['basis'];
+};
+export type UseCaseRecommendation = { useCase: string; installed: UseCaseChoice | null; download: UseCaseChoice | null; downloadIsUpgrade: boolean };
+export type HardwareBasis = {
+  source: 'detected' | 'manual';
+  totalRamBytes: number;
+  vramBytes: number | null;
+  gpuName: string | null;
+  avx2: boolean;
+  gpuDetectionAvailable: boolean;
+};
+export type RecommendationsResponse = {
+  view: { hardware: HardwareBasis; generalModelId: string | null; useCases: UseCaseRecommendation[]; fits: Fit[] };
+  profile: Hardware;
+  freeDiskBytes: number | null;
+};
+
+export type LocalModel = {
+  key: string;
+  name: string;
+  runtime: 'ollama' | 'lmstudio' | 'folder';
+  path: string | null;
+  sizeBytes: number | null;
+  family: string | null;
+  parameters: string | null;
+  quantization: string | null;
+  readyInRuntime: boolean;
+  usableHere: boolean;
+  sha256: string | null;
+  registeredModelId: string | null;
+};
+export type LocalSource = {
+  id: string;
+  kind: 'ollama' | 'lmstudio' | 'folder';
+  location: string | null;
+  installed: boolean;
+  running: boolean;
+  modelCount: number;
+  error: 'NOT_FOUND' | 'PERMISSION_DENIED' | 'UNREADABLE' | null;
+};
+export type LocalModelsResponse = { scan: { scannedAt: string; sources: LocalSource[]; models: LocalModel[] }; folders: string[] };
+
+export type HubRepo = { id: string; author: string; downloads: number; likes: number; lastModified: string | null; license: string | null; pipelineTag: string | null };
+export type HubFile = { fileName: string; sizeBytes: number; sha256: string; quantization: string };
+export type HubRepoFiles = { repoId: string; revision: string; license: string | null; files: HubFile[] };
 
 export type DeviceDto = {
   id: string;
@@ -134,14 +228,6 @@ export type DeviceDto = {
   lastSeenAt: string | null;
   revokedAt: string | null;
   lastAddress: string | null;
-};
-
-export const runtimeLabel: Record<RuntimeState, string> = {
-  notInstalled: 'Engine not installed',
-  stopped: 'Stopped',
-  starting: 'Starting…',
-  ready: 'Running',
-  error: 'Error',
 };
 
 export const runtimeTone: Record<RuntimeState, string> = {

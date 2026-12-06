@@ -25,6 +25,12 @@ public sealed record SelectBody(bool? Start);
 
 public sealed record RenameBody(string? DisplayName);
 
+public sealed record HubAddBody(string? RepoId, string? FileName);
+
+public sealed record UseLocalBody(string? Key, bool? Start);
+
+public sealed record FoldersBody(IReadOnlyList<string>? Folders);
+
 /// <summary>
 /// Host management API, used by the dashboard on the host computer only (loopback + Host check + admin key; see
 /// <see cref="AdminAuthFilter"/>). Phones and other LAN devices receive 403 for every route here.
@@ -51,15 +57,46 @@ public static class AdminEndpoints
 
         // ---- models + runtime ------------------------------------------------------------------------------------------------
         admin.MapGet("/models", async (ModelService models, IHardwareInfoProvider hw, IModelCatalog catalog, RuntimeCoordinator coordinator,
-            IModelStore store, CancellationToken ct) =>
+            IModelStore store, ModelDiscoveryService discovery, CancellationToken ct) =>
         {
-            var rec = ModelRecommender.Recommend(await hw.GetProfileAsync(ct), catalog.Models);
+            var profile = await hw.GetProfileAsync(ct);
+            var rec = ModelRecommender.Recommend(profile, catalog.Models);
             return Results.Json(new
             {
                 models = await models.ListAsync(rec, ct), recommendedModelId = rec.RecommendedModelId, hardwareClass = rec.Class, notes = rec.Notes,
                 engine = coordinator.EngineJob, freeDiskBytes = store.FreeDiskBytes(), modelsDirectory = store.ModelsDirectory,
+                headroomBytes = ModelService.DiskHeadroomBytes, catalogUpdatedAt = catalog.UpdatedAt, sources = discovery.Sources,
             });
         });
+        admin.MapPost("/models/{id}/pause", async (string id, ModelService models) => Results.Json(await models.PauseAsync(id)));
+
+        // ---- discovery: recommendations, models already on this computer, Hugging Face ----------------------------------------
+        admin.MapGet("/recommendations", async (double? ramGb, double? vramGb, IHardwareInfoProvider hw, ModelDiscoveryService discovery,
+            IModelStore store, CancellationToken ct) =>
+        {
+            var profile = await hw.GetProfileAsync(ct);
+            return Results.Json(new { view = discovery.Recommend(profile, ramGb, vramGb), profile, freeDiskBytes = store.FreeDiskBytes() });
+        });
+        admin.MapGet("/local-models", async (bool? refresh, ModelDiscoveryService discovery, SettingsService settings, CancellationToken ct) =>
+            Results.Json(new { scan = await discovery.ScanAsync(refresh == true, ct), folders = (await settings.GetAsync(ct)).ModelFolders }));
+        admin.MapPut("/local-models/folders", async (FoldersBody body, SettingsService settings, ModelDiscoveryService discovery, CancellationToken ct) =>
+        {
+            var s = await settings.UpdateAsync(x => x with { ModelFolders = body.Folders ?? [] }, Actor, ct);
+            return Results.Json(new { scan = await discovery.ScanAsync(force: true, ct), folders = s.ModelFolders });
+        });
+        admin.MapPost("/local-models/use", async (UseLocalBody body, ModelDiscoveryService discovery, ModelService models, CancellationToken ct) =>
+        {
+            var found = await discovery.FindScannedAsync(body.Key ?? "", ct);
+            var model = await models.AddLocalAsync(found, Actor, ct);
+            if (body.Start != false) await models.SelectAsync(model.Id, start: true, Actor, ct);
+            await discovery.ScanAsync(force: true, ct);
+            return Results.Json(new { ok = true, modelId = model.Id });
+        });
+        admin.MapGet("/hub/search", async (string? q, IModelHub hub, CancellationToken ct) => Results.Json(await hub.SearchAsync(q ?? "", 24, ct)));
+        admin.MapGet("/hub/files", async (string repo, IModelHub hub, CancellationToken ct) => Results.Json(await hub.FilesAsync(repo, ct)));
+        admin.MapPost("/hub/add", async (HubAddBody body, IModelHub hub, ModelService models, CancellationToken ct) =>
+            Results.Json(await models.AddFromHubAsync(hub, body.RepoId ?? "", body.FileName ?? "", Actor, ct)));
+        admin.MapPost("/catalog/check", async (ModelDiscoveryService discovery, CancellationToken ct) => Results.Json(await discovery.CheckSourcesAsync(ct)));
         admin.MapPost("/models/{id}/install", async (string id, ConfirmBody? body, ModelService models, CancellationToken ct) =>
             Results.Json(await models.InstallAsync(id, body?.Confirm == true, Actor, ct), statusCode: 202));
         admin.MapPost("/models/{id}/cancel", async (string id, ModelService models) => Results.Json(await models.CancelAsync(id)));

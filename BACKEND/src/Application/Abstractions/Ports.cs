@@ -101,6 +101,78 @@ public interface IModelCatalog
     IReadOnlyList<ModelDefinition> Models { get; }
     EngineDefinition? EngineFor(string platform);
     ModelDefinition? Find(string id);
+    /// <summary>When the reviewed catalog was last updated (from the catalog file), if known.</summary>
+    string? UpdatedAt => null;
+}
+
+/// <summary>
+/// Models the host added themselves: pinned from Hugging Face, or existing files on this computer (Ollama, LM Studio, chosen folders).
+/// Persisted in the data folder; the reviewed catalog file is never modified.
+/// </summary>
+public interface IUserModelRegistry
+{
+    IReadOnlyList<ModelDefinition> Models { get; }
+    Task AddAsync(ModelDefinition model, CancellationToken ct);
+    Task<bool> RemoveAsync(string id, CancellationToken ct);
+}
+
+/// <summary>A model file or runtime model found on this computer (never modified by the server).</summary>
+public sealed record LocalModel(
+    string Key,
+    string Name,
+    // ollama, lmstudio or folder.
+    string Runtime,
+    string? Path,
+    long? SizeBytes,
+    string? Family,
+    string? Parameters,
+    string? Quantization,
+    // The runtime that owns it is running and lists it, so it can be used there right now.
+    bool ReadyInRuntime,
+    // A GGUF file the built-in engine can load in place (read-only).
+    bool UsableHere,
+    string? Sha256,
+    // Set when the host already added this file to the server's models.
+    string? RegisteredModelId);
+
+/// <summary>One runtime or folder that was checked, and what was found.</summary>
+public sealed record LocalSource(
+    string Id,
+    // ollama, lmstudio or folder.
+    string Kind,
+    string? Location,
+    bool Installed,
+    bool Running,
+    int ModelCount,
+    // null, NOT_FOUND, PERMISSION_DENIED or UNREADABLE.
+    string? Error);
+
+public sealed record LocalScanResult(DateTimeOffset ScannedAt, IReadOnlyList<LocalSource> Sources, IReadOnlyList<LocalModel> Models);
+
+/// <summary>
+/// Finds models already on this computer through runtime APIs (Ollama, LM Studio) and known model folders, plus folders the host chose.
+/// It never scans the whole disk and never writes, moves or deletes anything it finds.
+/// </summary>
+public interface ILocalModelScanner
+{
+    Task<LocalScanResult> ScanAsync(IReadOnlyList<string> extraFolders, IReadOnlyList<ModelDefinition> registered, CancellationToken ct);
+}
+
+public sealed record HubRepo(string Id, string Author, long Downloads, long Likes, DateTimeOffset? LastModified, string? License, string? PipelineTag);
+
+public sealed record HubFile(string FileName, long SizeBytes, string Sha256, string Quantization);
+
+public sealed record HubRepoFiles(string RepoId, string Revision, string? License, IReadOnlyList<HubFile> Files);
+
+public sealed record SourceCheck(string ModelId, string? RepoId, bool Available, string? Error, long? Downloads, long? Likes, DateTimeOffset? RepoLastModified,
+    bool NewerRevision);
+
+/// <summary>Live model information from Hugging Face (search, file listing with sizes and SHA-256, and catalog source checks).</summary>
+public interface IModelHub
+{
+    Task<IReadOnlyList<HubRepo>> SearchAsync(string query, int limit, CancellationToken ct);
+    Task<HubRepoFiles> FilesAsync(string repoId, CancellationToken ct);
+    Task<SourceCheck> CheckAsync(ModelDefinition model, CancellationToken ct);
 }
 
 public enum ModelFileState

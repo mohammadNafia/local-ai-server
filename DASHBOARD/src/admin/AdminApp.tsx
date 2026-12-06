@@ -1,25 +1,28 @@
 import { useEffect, useState } from 'react';
 import { applyAdminLink, setForbiddenHandler, signOutAdmin, takeAdminKey, usePoll } from './adminApi';
 import { inCloud } from '../shared/cloud';
+import { useI18n, type Key } from '../shared/i18n';
+import { LangSwitch } from '../shared/LangSwitch';
 import { Overview } from './pages/Overview';
-import { AiPage } from './pages/AiPage';
+import { ModelsPage } from './models/ModelsPage';
 import { DevicesPage } from './pages/DevicesPage';
 import { HostChat } from './pages/HostChat';
 import { UsagePage } from './pages/UsagePage';
 import { SettingsPage } from './pages/SettingsPage';
 
 const PAGES = [
-  ['overview', 'Overview'],
-  ['ai', 'AI'],
-  ['devices', 'Devices'],
-  ['chat', 'Chat'],
-  ['usage', 'Usage'],
-  ['settings', 'Settings'],
-] as const;
+  ['overview', 'nav.overview', '⌂'],
+  ['models', 'nav.models', '◈'],
+  ['chat', 'nav.chat', '💬'],
+  ['devices', 'nav.devices', '▭'],
+  ['usage', 'nav.usage', '▥'],
+  ['settings', 'nav.settings', '⚙'],
+] as const satisfies readonly (readonly [string, Key, string])[];
 export type Page = (typeof PAGES)[number][0];
 
 function pageFromPath(): Page {
-  const p = location.pathname.replace(/^\/admin\/?/, '').split('/')[0];
+  let p = location.pathname.replace(/^\/admin\/?/, '').split('/')[0];
+  if (p === 'ai') p = 'models'; // the old "AI" page address keeps working
   return (PAGES.find(([id]) => id === p)?.[0] ?? 'overview') as Page;
 }
 
@@ -31,27 +34,27 @@ export function AdminApp() {
   return <Shell />;
 }
 
-function Brand() {
+export function Brand() {
+  const { t } = useI18n();
   return (
     <div className="brand">
       <span className="brand-mark" aria-hidden />
-      <span>Local AI Server</span>
+      <span lang="en">{t('app.name')}</span>
     </div>
   );
 }
 
 function NoAccess() {
+  const { t } = useI18n();
   return (
     <div className="center-page">
-      <div className="card panel">
-        <div style={{ marginBottom: 16 }}>
+      <div className="card panel stack">
+        <div className="spread">
           <Brand />
+          <LangSwitch />
         </div>
-        <h1>Open the dashboard from the Local AI Server app on this computer</h1>
-        <p className="muted">
-          Management is only available on the host computer, through the link the Local AI Server app opens for you. Phones and other devices
-          chat at the server’s main address after pairing.
-        </p>
+        <h1 style={{ fontSize: 26 }}>{t('access.title')}</h1>
+        <p className="muted">{t('access.body')}</p>
       </div>
     </div>
   );
@@ -59,40 +62,44 @@ function NoAccess() {
 
 /** The online dashboard: the owner pastes the private link from the Local AI Server app (tray menu → "Copy online dashboard link"). */
 function CloudSignIn({ rejected }: { rejected: boolean }) {
+  const { t } = useI18n();
   const [link, setLink] = useState('');
-  const [error, setError] = useState<string | null>(
-    rejected ? 'This link no longer works, or managing from the online dashboard is switched off on that computer.' : null,
-  );
+  const [error, setError] = useState<Key | null>(rejected ? 'cloud.rejected' : null);
   function submit(e: React.FormEvent) {
     e.preventDefault();
     signOutAdmin();
     if (applyAdminLink(link.trim())) location.reload();
-    else setError('That is not a dashboard link. Copy it again from the Local AI Server app.');
+    else setError('cloud.notLink');
   }
   return (
     <div className="center-page">
       <form className="card panel stack" onSubmit={submit}>
-        <Brand />
+        <div className="spread">
+          <Brand />
+          <LangSwitch />
+        </div>
         <div>
-          <h1>Manage your AI computer</h1>
-          <p className="muted">
-            On the computer that runs Local AI Server, open the tray menu and choose <strong>Open online dashboard</strong>, or
-            <strong> Copy online dashboard link</strong> and paste it here. The link is private: anyone who has it can manage that computer.
-          </p>
+          <h1 style={{ fontSize: 26 }}>{t('cloud.title')}</h1>
+          <p className="muted">{t('cloud.body')}</p>
         </div>
         <label className="field">
-          <span>Private dashboard link</span>
-          <input type="password" autoComplete="off" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…/admin#host=…&key=…" />
+          <span>{t('cloud.field')}</span>
+          <input type="password" dir="ltr" autoComplete="off" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…/admin#host=…&key=…" />
         </label>
-        {error && <div className="alert error">{error}</div>}
-        <button className="btn primary block" type="submit" disabled={!link.trim()}>Open dashboard</button>
-        <p className="muted small">Looking for the chat? <a href="/app">Open the device app</a>.</p>
+        {error && <div className="alert error">{t(error)}</div>}
+        <button className="btn primary block" type="submit" disabled={!link.trim()}>
+          {t('cloud.open')}
+        </button>
+        <p className="muted small">
+          {t('cloud.chatLink')} <a href="/app">{t('cloud.chatLinkA')}</a>
+        </p>
       </form>
     </div>
   );
 }
 
 function Shell() {
+  const { t } = useI18n();
   const [page, setPage] = useState<Page>(pageFromPath);
   const [menu, setMenu] = useState(false);
   const pending = usePoll<unknown[]>('/pairing-requests', 3000);
@@ -101,37 +108,51 @@ function Shell() {
     addEventListener('popstate', onPop);
     return () => removeEventListener('popstate', onPop);
   }, []);
-  const go = (p: Page) => {
+  const go = (p: Page, hash = '') => {
     setPage(p);
     setMenu(false);
-    history.pushState(null, '', p === 'overview' ? '/admin' : `/admin/${p}`);
+    history.pushState(null, '', (p === 'overview' ? '/admin' : `/admin/${p}`) + hash);
   };
   const waiting = pending.data?.length ?? 0;
   return (
     <div className="admin">
       <div className="mobile-top">
         <Brand />
-        <button className="btn ghost" onClick={() => setMenu((m) => !m)} aria-expanded={menu}>
-          ☰ Menu
-        </button>
+        <div className="row">
+          <LangSwitch />
+          <button className="btn quiet small" onClick={() => setMenu((m) => !m)} aria-expanded={menu}>
+            ☰ {t('nav.menu')}
+          </button>
+        </div>
       </div>
-      <nav className={'nav' + (menu ? ' open' : '')} aria-label="Dashboard">
+      <nav className={'nav' + (menu ? ' open' : '')} aria-label={t('nav.label')}>
         <Brand />
-        {PAGES.map(([id, label]) => (
-          <button key={id} className={page === id ? 'active' : ''} onClick={() => go(id)} aria-current={page === id ? 'page' : undefined}>
-            {label}
+        {PAGES.map(([id, label, icon]) => (
+          <button
+            key={id}
+            className={'nav-item' + (page === id ? ' active' : '')}
+            onClick={() => go(id)}
+            aria-current={page === id ? 'page' : undefined}
+          >
+            <span className="nav-icon" aria-hidden>
+              {icon}
+            </span>
+            {t(label)}
             {id === 'devices' && waiting > 0 && (
-              <span className="badge warn" style={{ marginLeft: 8 }}>
-                {waiting} waiting
+              <span className="badge warn" style={{ marginInlineStart: 'auto' }}>
+                {t('nav.waiting', { n: waiting })}
               </span>
             )}
           </button>
         ))}
-        <div className="nav-foot">Host dashboard · this computer only</div>
+        <div className="nav-foot">
+          <LangSwitch />
+          <span>{t('nav.foot')}</span>
+        </div>
       </nav>
       <main className={'main' + (page === 'chat' ? ' chat-page' : '')}>
         {page === 'overview' && <Overview go={go} />}
-        {page === 'ai' && <AiPage />}
+        {page === 'models' && <ModelsPage />}
         {page === 'devices' && <DevicesPage />}
         {page === 'chat' && <HostChat />}
         {page === 'usage' && <UsagePage />}

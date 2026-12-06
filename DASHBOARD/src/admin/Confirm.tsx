@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useI18n } from '../shared/i18n';
 
 type Ask = { title: string; body?: string; ok: string; danger?: boolean };
 
 /** In-page confirmation dialog: `const [dialog, ask] = useConfirm(); if (await ask({...})) …` */
 export function useConfirm(): [React.ReactNode, (a: Ask) => Promise<boolean>] {
+  const { t } = useI18n();
   const [state, setState] = useState<(Ask & { resolve: (v: boolean) => void }) | null>(null);
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -20,8 +22,8 @@ export function useConfirm(): [React.ReactNode, (a: Ask) => Promise<boolean>] {
       <h2 id="confirm-title">{state.title}</h2>
       {state.body && <p className="muted">{state.body}</p>}
       <div className="row" style={{ justifyContent: 'flex-end', marginTop: 16 }}>
-        <button className="btn" onClick={() => close(false)}>
-          Cancel
+        <button className="btn quiet" onClick={() => close(false)}>
+          {t('common.cancel')}
         </button>
         <button className={'btn ' + (state.danger ? 'danger' : 'primary')} onClick={() => close(true)} autoFocus>
           {state.ok}

@@ -27,7 +27,8 @@ public static class DependencyInjection
         services.TryAddSingleton(paths);
         services.TryAddSingleton(new SqliteDatabase(paths.Database));
         services.TryAddSingleton<IDatabaseHealth>(sp => sp.GetRequiredService<SqliteDatabase>());
-        services.TryAddSingleton<IModelCatalog>(_ => new JsonModelCatalog(catalogPath));
+        services.TryAddSingleton<IUserModelRegistry>(_ => new JsonUserModelRegistry(Path.Combine(paths.Root, "user-models.json")));
+        services.TryAddSingleton<IModelCatalog>(sp => new CompositeModelCatalog(new JsonModelCatalog(catalogPath), sp.GetRequiredService<IUserModelRegistry>()));
         services.TryAddSingleton<IClock, SystemClock>();
         services.TryAddSingleton<ITokenService, TokenService>();
         services.TryAddSingleton<IQrCodeRenderer, QrCodeRenderer>();
@@ -47,6 +48,11 @@ public static class DependencyInjection
             return new VerifiedDownloader(http);
         });
         services.TryAddSingleton<IModelStore, FileModelStore>();
+        // short-timeout client for metadata: local runtime APIs and the Hugging Face API (never for model downloads)
+        var meta = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        meta.DefaultRequestHeaders.UserAgent.ParseAdd("LocalAIServer/" + options.Version);
+        services.TryAddSingleton<ILocalModelScanner>(_ => new LocalModelScanner(meta, paths));
+        services.TryAddSingleton<IModelHub>(_ => new HuggingFaceHub(meta));
         services.TryAddSingleton<EngineInstaller>();
         services.TryAddSingleton<ILocalInferenceRuntime, LlamaCppRuntime>();
         services.TryAddSingleton<IHardwareInfoProvider, HardwareInfoProvider>();
@@ -66,6 +72,7 @@ public static class DependencyInjection
         services.TryAddSingleton<InferencePipeline>();
         services.TryAddSingleton<ChatService>();
         services.TryAddSingleton<ModelService>();
+        services.TryAddSingleton<ModelDiscoveryService>();
         services.TryAddSingleton<ServerStatusService>();
         return services;
     }

@@ -40,7 +40,13 @@ public sealed class SettingsService(ISettingsStore store, IAuditLog audit)
     {
         var names = new List<string>();
         foreach (var p in typeof(ServerSettings).GetProperties())
-            if (!Equals(p.GetValue(a), p.GetValue(b))) names.Add(p.Name);
+        {
+            var (x, y) = (p.GetValue(a), p.GetValue(b));
+            var same = x is System.Collections.IEnumerable ex && y is System.Collections.IEnumerable ey && x is not string
+                ? ex.Cast<object>().SequenceEqual(ey.Cast<object>())
+                : Equals(x, y);
+            if (!same) names.Add(p.Name);
+        }
         return string.Join(", ", names);
     }
 }

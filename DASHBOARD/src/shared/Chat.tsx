@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, request } from './api';
 import { streamChat, type ChatUsage } from './sse';
 import { FormattedText } from './Message';
-import { ms, num, relative } from './util';
+import { codeMessage, errorMessage } from './errors';
+import { useI18n, type Key } from './i18n';
 
 export type Conversation = { id: string; title: string; modelId: string | null; createdAt: string; updatedAt: string };
 type Msg = { role: 'user' | 'assistant' | 'system'; content: string; status?: string; usage?: ChatUsage; error?: string; stopped?: boolean };
@@ -21,6 +22,7 @@ export type ChatBackend = {
 type Phase = 'idle' | 'sending' | 'queued' | 'loading' | 'generating';
 
 export function Chat({ backend, disabledReason }: { backend: ChatBackend; disabledReason?: string | null }) {
+  const { t, ms, num, relative } = useI18n();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [current, setCurrent] = useState<string | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -36,9 +38,9 @@ export function Chat({ backend, disabledReason }: { backend: ChatBackend; disabl
   const handle = useCallback(
     (e: unknown) => {
       if (e instanceof ApiError && e.status === 401) backend.onAuthError?.(e);
-      setError(e instanceof Error ? e.message : 'Something went wrong.');
+      setError(errorMessage(t, e));
     },
-    [backend],
+    [backend, t],
   );
 
   const loadList = useCallback(async () => {
@@ -79,7 +81,7 @@ export function Chat({ backend, disabledReason }: { backend: ChatBackend; disabl
   }
 
   async function remove(id: string) {
-    if (!confirm('Delete this chat and its history?')) return;
+    if (!confirm(t('chat.deleteConfirm'))) return;
     try {
       await request(backend.conversationUrl(id), { method: 'DELETE', headers: backend.headers() });
       if (current === id) newChat();
@@ -90,7 +92,7 @@ export function Chat({ backend, disabledReason }: { backend: ChatBackend; disabl
   }
 
   async function clear() {
-    if (!current || !backend.clearUrl || !confirm('Clear all messages in this chat?')) return;
+    if (!current || !backend.clearUrl || !confirm(t('chat.clearConfirm'))) return;
     try {
       await request(backend.clearUrl(current), { method: 'POST', headers: backend.headers() });
       setMessages([]);
@@ -142,7 +144,7 @@ export function Chat({ backend, disabledReason }: { backend: ChatBackend; disabl
               break;
             case 'error':
               if (ev.code === 'CANCELLED') patchLast((m) => ({ ...m, stopped: true }));
-              else patchLast((m) => ({ ...m, error: ev.message }));
+              else patchLast((m) => ({ ...m, error: codeMessage(t, ev.code, ev.message) }));
               break;
           }
         },
@@ -151,7 +153,7 @@ export function Chat({ backend, disabledReason }: { backend: ChatBackend; disabl
     } catch (e) {
       if ((e as Error)?.name === 'AbortError') patchLast((m) => ({ ...m, stopped: true }));
       else {
-        patchLast((m) => ({ ...m, error: e instanceof Error ? e.message : 'The answer failed.' }));
+        patchLast((m) => ({ ...m, error: errorMessage(t, e) || t('chat.failed') }));
         if (e instanceof ApiError && e.status === 401) backend.onAuthError?.(e);
       }
     } finally {
@@ -174,32 +176,31 @@ export function Chat({ backend, disabledReason }: { backend: ChatBackend; disabl
     abort.current?.abort();
   }
 
-  const busyLabel =
-    phase === 'sending'
-      ? 'Sending…'
-      : phase === 'queued'
-        ? `Waiting in line (#${position})…`
-        : phase === 'loading'
-          ? 'Loading the model…'
-          : phase === 'generating'
-            ? 'Answering…'
-            : '';
+  const busyLabels: Record<Phase, string> = {
+    idle: '',
+    sending: t('chat.sending'),
+    queued: t('chat.queued', { n: position }),
+    loading: t('chat.loadingModel'),
+    generating: t('chat.answering'),
+  };
+  const busyLabel = busyLabels[phase];
+  const examples: Key[] = ['chat.ex1', 'chat.ex2', 'chat.ex3'];
 
   return (
     <div className={'chat' + (drawer ? ' drawer-open' : '')}>
       <aside className="chat-list">
         <button className="btn primary block" onClick={newChat} disabled={phase !== 'idle'}>
-          + New chat
+          + {t('chat.new')}
         </button>
         <div className="chat-items">
-          {conversations.length === 0 && <p className="muted small">No chats yet.</p>}
+          {conversations.length === 0 && <p className="muted small">{t('chat.none')}</p>}
           {conversations.map((c) => (
             <div key={c.id} className={'chat-item' + (c.id === current ? ' active' : '')}>
               <button className="chat-item-open" onClick={() => open(c.id)} title={c.title}>
-                <span className="chat-item-title">{c.title}</span>
+                <span className="chat-item-title" dir="auto">{c.title}</span>
                 <span className="muted small">{relative(c.updatedAt)}</span>
               </button>
-              <button className="icon-btn" aria-label="Delete chat" title="Delete" onClick={() => remove(c.id)}>
+              <button className="icon-btn" aria-label={t('chat.delete')} title={t('chat.delete')} onClick={() => remove(c.id)}>
                 ×
               </button>
             </div>
@@ -209,20 +210,30 @@ export function Chat({ backend, disabledReason }: { backend: ChatBackend; disabl
       <section className="chat-main">
         <div className="chat-toolbar">
           <button className="btn ghost chat-drawer-btn" onClick={() => setDrawer((d) => !d)}>
-            ☰ Chats
+            ☰ {t('chat.chats')}
           </button>
-          <span className="chat-title">{conversations.find((c) => c.id === current)?.title ?? 'New chat'}</span>
+          <span className="chat-title" dir="auto">{conversations.find((c) => c.id === current)?.title ?? t('chat.newTitle')}</span>
           {current && backend.clearUrl && (
             <button className="btn ghost small" onClick={clear} disabled={phase !== 'idle'}>
-              Clear
+              {t('chat.clear')}
             </button>
           )}
         </div>
         <div className="messages" aria-live="polite">
           {messages.length === 0 && (
             <div className="empty">
-              <p className="empty-title">Ask anything.</p>
-              <p className="muted">Answers are generated on the host computer, not by a cloud AI service.</p>
+              <div className="empty-art" aria-hidden />
+              <p className="empty-title">{t('chat.empty.title')}</p>
+              <p className="muted">{t('chat.empty.body')}</p>
+              {!disabledReason && (
+                <div className="suggestions" aria-label={t('chat.examples')}>
+                  {examples.map((k) => (
+                    <button key={k} type="button" className="suggestion" onClick={() => setInput(t(k))}>
+                      {t(k)}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
           {messages.map((m, i) => (
@@ -232,19 +243,23 @@ export function Chat({ backend, disabledReason }: { backend: ChatBackend; disabl
                   m.content ? (
                     <FormattedText text={m.content} />
                   ) : !m.error && !m.stopped ? (
-                    <span className="typing" aria-label="Waiting">
+                    <span className="typing" aria-label={t('chat.waiting')}>
                       ●●●
                     </span>
                   ) : null
                 ) : (
-                  <p className="pre">{m.content}</p>
+                  <p className="pre" dir="auto">{m.content}</p>
                 )}
                 {m.error && <p className="msg-error">{m.error}</p>}
-                {(m.stopped || m.status === 'partial') && <p className="muted small">Stopped.</p>}
+                {(m.stopped || m.status === 'partial') && <p className="muted small">{t('chat.stopped')}</p>}
                 {m.usage && (
                   <p className="usage">
-                    first token {ms(m.usage.firstTokenMs)} · {num(m.usage.tokensPerSecond, 1)} tokens/s · {m.usage.completionTokens ?? '—'} tokens · total{' '}
-                    {ms(m.usage.totalMs)}
+                    {t('chat.usage', {
+                      first: ms(m.usage.firstTokenMs),
+                      tps: num(m.usage.tokensPerSecond, 1),
+                      tokens: m.usage.completionTokens ?? '—',
+                      total: ms(m.usage.totalMs),
+                    })}
                   </p>
                 )}
               </div>
@@ -270,18 +285,19 @@ export function Chat({ backend, disabledReason }: { backend: ChatBackend; disabl
                 send();
               }
             }}
-            placeholder="Message the local AI…"
+            placeholder={t('chat.placeholder')}
+            dir="auto"
             rows={2}
             maxLength={8000}
-            aria-label="Message"
+            aria-label={t('chat.message')}
           />
           {phase === 'idle' ? (
             <button className="btn primary" type="submit" disabled={!input.trim()}>
-              Send
+              {t('chat.send')}
             </button>
           ) : (
             <button className="btn danger" type="button" onClick={stop}>
-              Stop
+              {t('chat.stop')}
             </button>
           )}
         </form>

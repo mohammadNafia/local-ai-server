@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, request } from '../shared/api';
 import { hostBase, inCloud, isHostId } from '../shared/cloud';
+import { errorMessage } from '../shared/errors';
+import { getLang, translate, useI18n, type Key, type Vars } from '../shared/i18n';
 
 const KEY = 'lai.adminKey';
 const HOST = 'lai.adminHost';
@@ -57,10 +59,11 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 export const post = <T,>(path: string, body?: unknown) =>
   api<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) });
 
-/** Polls an admin GET route. Returns data, the last error message and a reload function. */
+/** Polls an admin GET route. Returns data, the last error (as a sentence in the current language) and a reload function. */
 export function usePoll<T>(path: string, intervalMs = 2000) {
+  const { t } = useI18n();
   const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setError] = useState<unknown>(null);
   const alive = useRef(true);
   const load = useCallback(async () => {
     try {
@@ -70,7 +73,7 @@ export function usePoll<T>(path: string, intervalMs = 2000) {
         setError(null);
       }
     } catch (e) {
-      if (alive.current) setError(e instanceof Error ? e.message : 'Request failed.');
+      if (alive.current) setError(e);
     }
   }, [path]);
   useEffect(() => {
@@ -82,9 +85,11 @@ export function usePoll<T>(path: string, intervalMs = 2000) {
       if (t) clearInterval(t);
     };
   }, [load, intervalMs]);
+  const error = failure == null ? null : errorMessage(t, failure);
   return { data, error, reload: load };
 }
 
+/** Any error as a sentence in the current language. */
 export function errorText(e: unknown) {
-  return e instanceof Error ? e.message : 'Something went wrong.';
+  return errorMessage((k: Key, v?: Vars) => translate(getLang(), k, v), e);
 }

@@ -1,7 +1,13 @@
 {
   // Single source of truth for everything the server downloads. Each file is pinned by URL (a fixed repository commit or release),
   // exact byte size and SHA-256; a download that does not match both is deleted, never used.
-  // Sizes in bytes; RAM in GiB. Licences: llama.cpp MIT; Qwen3.5 models Apache-2.0 (GGUF quantizations by unsloth).
+  // Sizes in bytes; RAM in GiB. Licences: llama.cpp MIT; Qwen3.5 and Qwen2.5-Coder Apache-2.0; Llama 3.2 Community License;
+  // Phi-4-mini MIT. GGUF quantizations by unsloth (Qwen3.5), Qwen (Qwen2.5-Coder) and bartowski (Llama 3.2, Phi-4-mini).
+  // Model facts (provider, languages, context length, licence) come from each model's Hugging Face model card; sizes and SHA-256 from
+  // the Hugging Face API at the pinned commit. "updatedAt" is the date this file was last reviewed; the dashboard can re-check the
+  // sources live (Models → Discover → Check sources).
+
+  "updatedAt": "2026-12-06",
   "engines": [
     {
       "id": "llama.cpp-b12870-vulkan-win-x64",
@@ -30,7 +36,37 @@
       "family": "Qwen3.5",
       "parameters": "2B",
       "quantization": "Q4_K_M",
-      "license": "Apache-2.0"
+      "license": "Apache-2.0",
+      "provider": "Qwen (Alibaba Cloud)",
+      "uses": [
+        "chat",
+        "fast",
+        "writing"
+      ],
+      "arabic": "yes",
+      "sourceUrl": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF",
+      "strengths": [
+        "Smallest download in the catalog and the quickest replies",
+        "Runs well on most computers, even without a graphics card",
+        "Multilingual, including Arabic"
+      ],
+      "limitations": [
+        "Less accurate than larger models on complex reasoning and long documents",
+        "Can state wrong facts with confidence: check important answers"
+      ],
+      "ar": {
+        "displayName": "سريع",
+        "description": "إجابات سريعة على أي حاسوب تقريباً. مناسب للأسئلة القصيرة والتلخيص والمساعدة اليومية.",
+        "strengths": [
+          "أصغر تنزيل في القائمة وأسرع ردود",
+          "يعمل جيداً على معظم الحواسيب حتى بدون كرت شاشة",
+          "متعدد اللغات ويدعم العربية"
+        ],
+        "limitations": [
+          "أقل دقة من النماذج الأكبر في التفكير المعقد والمستندات الطويلة",
+          "قد يذكر معلومات خاطئة بثقة، فتحقق من الإجابات المهمة"
+        ]
+      }
     },
     {
       "id": "balanced",
@@ -47,7 +83,37 @@
       "family": "Qwen3.5",
       "parameters": "4B",
       "quantization": "Q4_K_M",
-      "license": "Apache-2.0"
+      "license": "Apache-2.0",
+      "provider": "Qwen (Alibaba Cloud)",
+      "uses": [
+        "chat",
+        "writing",
+        "reasoning"
+      ],
+      "arabic": "yes",
+      "sourceUrl": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF",
+      "strengths": [
+        "Clearly better reasoning and writing than the Fast model",
+        "Still responsive on a typical laptop",
+        "Multilingual, including Arabic"
+      ],
+      "limitations": [
+        "About twice the download and memory of the Fast model",
+        "Slower than Fast when the processor runs it"
+      ],
+      "ar": {
+        "displayName": "متوازن",
+        "description": "تفكير وكتابة أفضل بوضوح مع بقاء الاستجابة سريعة على حاسوب محمول عادي.",
+        "strengths": [
+          "تفكير وكتابة أفضل بوضوح من النموذج السريع",
+          "يبقى سريع الاستجابة على حاسوب محمول عادي",
+          "متعدد اللغات ويدعم العربية"
+        ],
+        "limitations": [
+          "التنزيل والذاكرة ضعف النموذج السريع تقريباً",
+          "أبطأ من السريع عندما يشغّله المعالج"
+        ]
+      }
     },
     {
       "id": "best",
@@ -64,7 +130,223 @@
       "family": "Qwen3.5",
       "parameters": "9B",
       "quantization": "Q4_K_M",
-      "license": "Apache-2.0"
+      "license": "Apache-2.0",
+      "provider": "Qwen (Alibaba Cloud)",
+      "uses": [
+        "chat",
+        "writing",
+        "reasoning"
+      ],
+      "arabic": "yes",
+      "sourceUrl": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF",
+      "strengths": [
+        "The most capable general model in the catalog",
+        "Best for long answers, analysis and careful writing",
+        "Multilingual, including Arabic"
+      ],
+      "limitations": [
+        "Large download (5.3 GB) and high memory use",
+        "Slow without a graphics card with about 8 GB of video memory"
+      ],
+      "ar": {
+        "displayName": "أفضل جودة",
+        "description": "أقوى الإجابات. يحتاج حاسوباً قوياً، ويفضَّل كرت شاشة بذاكرة 8 غيغابايت.",
+        "strengths": [
+          "أقوى نموذج عام في القائمة",
+          "الأفضل للإجابات الطويلة والتحليل والكتابة المتأنية",
+          "متعدد اللغات ويدعم العربية"
+        ],
+        "limitations": [
+          "تنزيل كبير (5.3 غيغابايت) واستهلاك عالٍ للذاكرة",
+          "بطيء بدون كرت شاشة بذاكرة 8 غيغابايت تقريباً"
+        ]
+      }
+    },
+    {
+      "id": "coder-lite",
+      "tier": "fast",
+      "displayName": "Coder Lite",
+      "description": "A small model trained for programming: code completion, short functions and explaining code, on almost any computer.",
+      "fileName": "qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+      "downloadUrl": "https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/f86cb2c1fa58255f8052cc32aeede1b7482d4361/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
+      "sha256": "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046",
+      "sizeBytes": 1117320768,
+      "minRamGb": 4,
+      "recommendedRamGb": 8,
+      "contextLength": 32768,
+      "family": "Qwen2.5-Coder",
+      "parameters": "1.5B",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "provider": "Qwen (Alibaba Cloud)",
+      "uses": [
+        "coding"
+      ],
+      "arabic": "limited",
+      "sourceUrl": "https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF",
+      "strengths": [
+        "Trained specifically on source code",
+        "Small download and quick replies",
+        "Good for snippets, small fixes and explaining code"
+      ],
+      "limitations": [
+        "Not meant for general conversation",
+        "Struggles with large programs and multi-file changes",
+        "Released in 2024, older than the Qwen3.5 models"
+      ],
+      "ar": {
+        "displayName": "مبرمج خفيف",
+        "description": "نموذج صغير مدرَّب على البرمجة: إكمال الشيفرة والدوال القصيرة وشرح الكود، على أي حاسوب تقريباً.",
+        "strengths": [
+          "مدرَّب خصيصاً على الشيفرة البرمجية",
+          "تنزيل صغير وردود سريعة",
+          "جيد للمقاطع القصيرة والإصلاحات الصغيرة وشرح الكود"
+        ],
+        "limitations": [
+          "غير مخصص للمحادثة العامة",
+          "يواجه صعوبة مع البرامج الكبيرة والتعديلات على عدة ملفات",
+          "صدر في 2024، أقدم من نماذج Qwen3.5"
+        ]
+      }
+    },
+    {
+      "id": "llama-3.2-3b",
+      "tier": "balanced",
+      "displayName": "Llama 3.2 3B",
+      "description": "Meta's compact general assistant with a long context window. Good for English chat, summaries and drafting.",
+      "fileName": "Llama-3.2-3B-Instruct-Q4_K_M.gguf",
+      "downloadUrl": "https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF/resolve/5ab33fa94d1d04e903623ae72c95d1696f09f9e8/Llama-3.2-3B-Instruct-Q4_K_M.gguf",
+      "sha256": "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff",
+      "sizeBytes": 2019377696,
+      "minRamGb": 6,
+      "recommendedRamGb": 12,
+      "contextLength": 131072,
+      "family": "Llama 3.2",
+      "parameters": "3B",
+      "quantization": "Q4_K_M",
+      "license": "Llama 3.2 Community License",
+      "provider": "Meta",
+      "uses": [
+        "chat",
+        "writing"
+      ],
+      "arabic": "no",
+      "sourceUrl": "https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF",
+      "strengths": [
+        "Widely used general assistant from Meta",
+        "Long context window (up to 128K tokens per the model card)",
+        "Light enough for most laptops"
+      ],
+      "limitations": [
+        "Arabic is not one of its officially supported languages",
+        "Licence has conditions: read the Llama 3.2 Community License before commercial use"
+      ],
+      "ar": {
+        "displayName": "Llama 3.2 3B",
+        "description": "مساعد عام مدمج من Meta بنافذة سياق طويلة. جيد للمحادثة بالإنجليزية والتلخيص والمسودات.",
+        "strengths": [
+          "مساعد عام واسع الاستخدام من Meta",
+          "نافذة سياق طويلة (حتى 128 ألف رمز حسب بطاقة النموذج)",
+          "خفيف بما يكفي لمعظم الحواسيب المحمولة"
+        ],
+        "limitations": [
+          "العربية ليست من لغاته المدعومة رسمياً",
+          "الرخصة لها شروط: اقرأ رخصة Llama 3.2 قبل الاستخدام التجاري"
+        ]
+      }
+    },
+    {
+      "id": "phi-4-mini",
+      "tier": "balanced",
+      "displayName": "Phi-4 mini",
+      "description": "Microsoft's small model tuned for reasoning, math and logic, with a permissive MIT licence.",
+      "fileName": "microsoft_Phi-4-mini-instruct-Q4_K_M.gguf",
+      "downloadUrl": "https://huggingface.co/bartowski/microsoft_Phi-4-mini-instruct-GGUF/resolve/7ff82c2aaa4dde30121698a973765f39be5288c0/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf",
+      "sha256": "01999f17c39cc3074afae5e9c539bc82d45f2dd7faa3917c66cbef76fce8c0c2",
+      "sizeBytes": 2491874688,
+      "minRamGb": 8,
+      "recommendedRamGb": 16,
+      "contextLength": 131072,
+      "family": "Phi-4",
+      "parameters": "3.8B",
+      "quantization": "Q4_K_M",
+      "license": "MIT",
+      "provider": "Microsoft",
+      "uses": [
+        "chat",
+        "reasoning"
+      ],
+      "arabic": "limited",
+      "sourceUrl": "https://huggingface.co/bartowski/microsoft_Phi-4-mini-instruct-GGUF",
+      "strengths": [
+        "Strong at math and step-by-step reasoning for its size",
+        "Permissive MIT licence",
+        "Long context window (up to 128K tokens)"
+      ],
+      "limitations": [
+        "Limited general knowledge because of its small size (noted in the model card)",
+        "Trained mainly on English: other languages, including Arabic, are weaker (per the model card)"
+      ],
+      "ar": {
+        "displayName": "Phi-4 mini",
+        "description": "نموذج صغير من Microsoft مضبوط للتفكير والرياضيات والمنطق، برخصة MIT المرنة.",
+        "strengths": [
+          "قوي في الرياضيات والتفكير خطوة بخطوة بالنسبة لحجمه",
+          "رخصة MIT مرنة",
+          "نافذة سياق طويلة (حتى 128 ألف رمز)"
+        ],
+        "limitations": [
+          "معرفة عامة محدودة بسبب صغر حجمه (مذكور في بطاقة النموذج)",
+          "مدرَّب أساساً على الإنجليزية، فاللغات الأخرى ومنها العربية أضعف (حسب بطاقة النموذج)"
+        ]
+      }
+    },
+    {
+      "id": "coder",
+      "tier": "bestQuality",
+      "displayName": "Coder",
+      "description": "A capable programming model: writing, reviewing and fixing code across many languages. Best with a graphics card.",
+      "fileName": "qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+      "downloadUrl": "https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/resolve/13fb94bfda8c8cf22497dc57b78f391a9acb426a/qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+      "sha256": "509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c",
+      "sizeBytes": 4683073536,
+      "minRamGb": 10,
+      "recommendedRamGb": 20,
+      "contextLength": 32768,
+      "family": "Qwen2.5-Coder",
+      "parameters": "7B",
+      "quantization": "Q4_K_M",
+      "license": "Apache-2.0",
+      "provider": "Qwen (Alibaba Cloud)",
+      "uses": [
+        "coding"
+      ],
+      "arabic": "limited",
+      "sourceUrl": "https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF",
+      "strengths": [
+        "Trained specifically on source code in many programming languages",
+        "Much stronger than Coder Lite on larger functions and debugging",
+        "Runs fully on an 8 GB graphics card"
+      ],
+      "limitations": [
+        "Large download (4.4 GB)",
+        "Not meant for general conversation",
+        "Released in 2024, older than the Qwen3.5 models"
+      ],
+      "ar": {
+        "displayName": "مبرمج",
+        "description": "نموذج برمجة قوي: كتابة الكود ومراجعته وإصلاحه بلغات برمجة كثيرة. الأفضل مع كرت شاشة.",
+        "strengths": [
+          "مدرَّب خصيصاً على الشيفرة بلغات برمجة كثيرة",
+          "أقوى بكثير من المبرمج الخفيف في الدوال الكبيرة وتتبع الأخطاء",
+          "يعمل بالكامل على كرت شاشة بذاكرة 8 غيغابايت"
+        ],
+        "limitations": [
+          "تنزيل كبير (4.4 غيغابايت)",
+          "غير مخصص للمحادثة العامة",
+          "صدر في 2024، أقدم من نماذج Qwen3.5"
+        ]
+      }
     }
   ]
 }

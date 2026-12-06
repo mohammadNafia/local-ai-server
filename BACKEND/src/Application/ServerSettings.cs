@@ -36,6 +36,8 @@ public sealed record ServerSettings
     public string? RelaySecret { get; init; }
     /// <summary>Allow managing this computer from the online dashboard (with this computer's private dashboard link).</summary>
     public bool RemoteAdminEnabled { get; init; } = true;
+    /// <summary>Extra folders the host chose to look for model files in (read-only; at most 10).</summary>
+    public IReadOnlyList<string> ModelFolders { get; init; } = [];
 
     public const string DefaultSystemPrompt =
         "You are a helpful, honest assistant. Answer clearly and concisely. If you are not sure about something, say so.";
@@ -63,7 +65,10 @@ public sealed record ServerSettings
                     && string.IsNullOrEmpty(u.Query) && string.IsNullOrEmpty(u.Fragment) && u.AbsolutePath == "/",
                 "Cloud address must be an https:// address such as https://my-relay.up.railway.app.");
         if (relaySecret is not null) Require(relaySecret.Length is >= 24 and <= 200, "Cloud access token must be 24–200 characters.");
-        return this with { ServerName = name, RelayUrl = relayUrl, RelaySecret = relaySecret, SystemPrompt = string.IsNullOrWhiteSpace(SystemPrompt) ? DefaultSystemPrompt : SystemPrompt.Trim() };
+        var folders = (ModelFolders ?? []).Select(f => (f ?? "").Trim().TrimEnd('\\', '/')).Where(f => f.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        Require(folders.Count <= 10, "At most 10 model folders.");
+        Require(folders.All(f => f.Length <= 260 && Path.IsPathFullyQualified(f + Path.DirectorySeparatorChar)), "Model folders must be full paths such as D:\\AI\\models.");
+        return this with { ServerName = name, RelayUrl = relayUrl, RelaySecret = relaySecret, ModelFolders = folders, SystemPrompt = string.IsNullOrWhiteSpace(SystemPrompt) ? DefaultSystemPrompt : SystemPrompt.Trim() };
     }
 }
 

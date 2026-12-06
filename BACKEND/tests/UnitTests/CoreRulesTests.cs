@@ -199,6 +199,52 @@ public class RecommendationTests
     }
 
     [Fact]
+    public void Coding_models_are_never_the_general_recommendation()
+    {
+        // 32 GB and a 12 GB card fit every model; the general pick must still be a chat model
+        var r = ModelRecommender.Recommend(Machine(32, true, new GpuInfo("NVIDIA GeForce RTX 4070", GpuVendor.Nvidia, 12L << 30, false)), Catalog);
+        Assert.Equal("best", r.RecommendedModelId);
+    }
+
+    [Fact]
+    public void Use_cases_pick_installed_and_downloadable_models()
+    {
+        var hw = Machine(16);
+        var fits = ModelRecommender.Recommend(hw, Catalog).Models;
+        var all = Catalog.Select(m => m.Id).ToHashSet();
+        var recs = UseCaseRecommender.Recommend(Catalog, fits, new HashSet<string> { "fast" }, all);
+        var chat = recs.Single(r => r.UseCase == ModelUses.Chat);
+        Assert.Equal("fast", chat.Installed!.ModelId);
+        Assert.Equal("balanced", chat.Download!.ModelId); // the largest Good chat model on 16 GB without a GPU
+        Assert.True(chat.DownloadIsUpgrade);
+        var coding = recs.Single(r => r.UseCase == ModelUses.Coding);
+        Assert.Null(coding.Installed);
+        Assert.True(Catalog.Single(m => m.Id == coding.Download!.ModelId).Serves(ModelUses.Coding));
+        var fast = recs.Single(r => r.UseCase == ModelUses.Fast);
+        Assert.Equal("fast", fast.Installed!.ModelId);
+        Assert.Null(fast.Download); // the installed one is already the quickest good fit
+    }
+
+    [Fact]
+    public void Use_cases_never_offer_models_that_are_too_large()
+    {
+        var fits = ModelRecommender.Recommend(Machine(8), Catalog).Models;
+        var recs = UseCaseRecommender.Recommend(Catalog, fits, new HashSet<string>(), Catalog.Select(m => m.Id).ToHashSet());
+        Assert.All(recs.Where(r => r.Download is not null), r => Assert.NotEqual(Suitability.TooLarge, r.Download!.Suitability));
+        Assert.DoesNotContain(recs, r => r.Download?.ModelId is "best" or "coder");
+    }
+
+    [Fact]
+    public void Fits_carry_numbers_for_localized_explanations()
+    {
+        var r = ModelRecommender.Recommend(Machine(16, true, new GpuInfo("NVIDIA GeForce RTX 4060", GpuVendor.Nvidia, 8L << 30, false)), Catalog);
+        var best = r.Models.Single(m => m.ModelId == "best");
+        Assert.Equal("gpu", best.Basis);
+        Assert.Equal(8L << 30, best.AvailableBytes);
+        Assert.True(best.NeededBytes > 0 && best.NeededBytes < best.AvailableBytes);
+    }
+
+    [Fact]
     public void Tiny_machine_is_unsupported()
     {
         var r = ModelRecommender.Recommend(Machine(2), Catalog);
@@ -243,10 +289,24 @@ public class CatalogAndSettingsTests
     public void The_shipped_catalog_is_valid_and_has_three_tiers_and_an_engine()
     {
         var c = TestCatalog.Real();
-        Assert.Equal(new[] { "fast", "balanced", "best" }, c.Models.Select(m => m.Id));
-        Assert.Equal(new[] { ModelTier.Fast, ModelTier.Balanced, ModelTier.BestQuality }, c.Models.Select(m => m.Tier));
+        var core = c.Models.Take(3).ToList();
+        Assert.Equal(new[] { "fast", "balanced", "best" }, core.Select(m => m.Id));
+        Assert.Equal(new[] { ModelTier.Fast, ModelTier.Balanced, ModelTier.BestQuality }, core.Select(m => m.Tier));
+        Assert.True(core.Zip(core.Skip(1)).All(p => p.First.SizeBytes < p.Second.SizeBytes));
         Assert.All(c.Models, m => Assert.Matches("^[0-9a-f]{64}$", m.Sha256));
-        Assert.True(c.Models.Zip(c.Models.Skip(1)).All(p => p.First.SizeBytes < p.Second.SizeBytes));
+        Assert.All(c.Models, m => Assert.StartsWith("https://huggingface.co/", m.DownloadUrl));
+        // every model is described in English and Arabic, with at least one use case and a provider
+        Assert.All(c.Models, m =>
+        {
+            Assert.NotEmpty(m.Details.Provider);
+            Assert.NotEmpty(m.Details.Uses);
+            Assert.NotEmpty(m.Details.Text["en"].Strengths);
+            Assert.NotEmpty(m.Details.Text["en"].Limitations);
+            Assert.False(string.IsNullOrWhiteSpace(m.Details.Text["ar"].Description));
+            Assert.NotEmpty(m.Details.Text["ar"].Strengths);
+        });
+        Assert.Contains(c.Models, m => m.Serves(ModelUses.Coding));
+        Assert.NotNull(c.UpdatedAt);
         var engine = c.EngineFor("win-x64");
         Assert.NotNull(engine);
         Assert.StartsWith("https://github.com/ggml-org/llama.cpp/releases/download/", engine.DownloadUrl);

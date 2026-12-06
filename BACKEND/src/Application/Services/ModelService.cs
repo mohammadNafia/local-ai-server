@@ -23,6 +23,7 @@ public sealed record ModelView(
 public sealed class ModelService(
     IModelCatalog catalog,
     IModelStore store,
+    IUserModelRegistry userModels,
     RuntimeCoordinator coordinator,
     SettingsService settings,
     IAuditLog audit,
@@ -33,6 +34,7 @@ public sealed class ModelService(
     public const long DiskHeadroomBytes = 512L << 20;
 
     private readonly ConcurrentDictionary<string, (JobProgress Job, CancellationTokenSource Cts, Task Task)> _jobs = new();
+    private readonly ConcurrentDictionary<string, bool> _pausing = new();
 
     public async Task<IReadOnlyList<ModelView>> ListAsync(Recommendation? recommendation, CancellationToken ct)
     {
@@ -51,6 +53,7 @@ public sealed class ModelService(
     public async Task<JobProgress> InstallAsync(string id, bool confirmed, string actor, CancellationToken ct)
     {
         var model = Get(id);
+        if (model.IsExternal) throw new AppException(FriendlyErrors.LocalFileOnly);
         if (!confirmed) throw new AppException(FriendlyErrors.ConfirmationRequired);
         if (_jobs.TryGetValue(id, out var running) && running.Job.IsActive) return running.Job;
         if (store.GetState(model) == ModelFileState.Installed)
@@ -90,8 +93,9 @@ public sealed class ModelService(
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            store.DiscardPartial(model);
-            job.Status = "cancelled";
+            var paused = _pausing.TryRemove(model.Id, out _);
+            if (!paused) store.DiscardPartial(model);
+            job.Status = paused ? "paused" : "cancelled";
             job.BytesPerSecond = null;
             job.FinishedAt = clock.UtcNow;
             log.LogInformation("Download of {Model} cancelled", model.Id);
@@ -117,9 +121,20 @@ public sealed class ModelService(
     }
 
     /// <summary>Stops a download; the partial file is removed once the download task has really ended.</summary>
-    public async Task<JobProgress?> CancelAsync(string id)
+    public Task<JobProgress?> CancelAsync(string id) => StopAsync(id, keepPartial: false);
+
+    /// <summary>Stops a download but keeps the downloaded part, so Install resumes it later (HTTP Range).</summary>
+    public Task<JobProgress?> PauseAsync(string id) => StopAsync(id, keepPartial: true);
+
+    private async Task<JobProgress?> StopAsync(string id, bool keepPartial)
     {
-        if (!_jobs.TryGetValue(id, out var j) || !j.Job.IsActive) return j.Job;
+        if (!_jobs.TryGetValue(id, out var j) || !j.Job.IsActive)
+        {
+            // a paused download is cancelled by discarding what was kept
+            if (!keepPartial && catalog.Find(id) is { } m && store.GetState(m) == ModelFileState.Partial) store.DiscardPartial(m);
+            return j.Job;
+        }
+        if (keepPartial) _pausing[id] = true;
         await j.Cts.CancelAsync();
         try { await j.Task.WaitAsync(TimeSpan.FromSeconds(30)); } catch (TimeoutException) { }
         return j.Job;
@@ -146,6 +161,10 @@ public sealed class ModelService(
         return await InstallAsync(id, confirmed: true, actor, ct);
     }
 
+    /// <summary>
+    /// Removes a model. Catalog and Hugging Face models: the downloaded file is deleted. Files that were already on this computer are only
+    /// forgotten: the server never deletes, moves or overwrites them.
+    /// </summary>
     public async Task RemoveAsync(string id, string actor, CancellationToken ct)
     {
         var model = Get(id);
@@ -153,6 +172,7 @@ public sealed class ModelService(
         if (coordinator.Status.LoadedModelId == model.Id) await coordinator.StopAsync(actor, ct);
         store.Delete(model);
         _jobs.TryRemove(id, out _);
+        if (model.Origin != ModelOrigins.Catalog) await userModels.RemoveAsync(model.Id, ct);
         var s = await settings.GetAsync(ct);
         if (s.ActiveModelId == model.Id)
         {
@@ -160,6 +180,71 @@ public sealed class ModelService(
             await settings.UpdateAsync(x => x with { ActiveModelId = next?.Id }, "system", ct);
         }
         await audit.WriteAsync(AuditEventTypes.ModelRemoved, actor, model.Id, ct);
+    }
+
+    /// <summary>
+    /// Pins one GGUF file from a Hugging Face repository at its current commit (URL with the commit, exact size and SHA-256 from the Hugging
+    /// Face API), so it downloads and verifies exactly like a catalog model. Memory needs are estimated from the file size and marked so.
+    /// </summary>
+    public async Task<ModelDefinition> AddFromHubAsync(IModelHub hub, string repoId, string fileName, string actor, CancellationToken ct)
+    {
+        var files = await hub.FilesAsync(repoId, ct);
+        var f = files.Files.FirstOrDefault(x => x.FileName == fileName) ?? throw new AppException(FriendlyErrors.NotFound);
+        var id = "hf-" + Slug(repoId + "-" + Path.GetFileNameWithoutExtension(f.FileName));
+        if (catalog.Find(id) is { } existing) return existing;
+        var (min, rec) = EstimateRam(f.SizeBytes);
+        var name = repoId.Split('/').Last().Replace("-GGUF", "", StringComparison.OrdinalIgnoreCase).Replace("_", " ");
+        var model = new ModelDefinition(id, f.SizeBytes < (2L << 30) ? ModelTier.Fast : f.SizeBytes < (4L << 30) ? ModelTier.Balanced : ModelTier.BestQuality,
+            name, $"Added from Hugging Face ({repoId}).", f.FileName,
+            $"https://huggingface.co/{repoId}/resolve/{files.Revision}/{Uri.EscapeDataString(f.FileName)}", f.Sha256.ToLowerInvariant(), f.SizeBytes,
+            min, rec, 8192, repoId.Split('/').Last(), "", f.Quantization, files.License ?? "see model card")
+        {
+            Origin = ModelOrigins.HuggingFace,
+            Details = new ModelDetails(repoId.Split('/')[0], [], null, $"https://huggingface.co/{repoId}", new Dictionary<string, ModelText>(), Estimated: true),
+        };
+        await userModels.AddAsync(model, ct);
+        await audit.WriteAsync(AuditEventTypes.ModelSelected, actor, $"added {id} from huggingface:{repoId}@{files.Revision}", ct);
+        return model;
+    }
+
+    /// <summary>
+    /// Adds a model file that is already on this computer, used in place (read-only). The file must be one the last scan found.
+    /// </summary>
+    public async Task<ModelDefinition> AddLocalAsync(LocalModel found, string actor, CancellationToken ct)
+    {
+        if (!found.UsableHere || found.Path is null || !File.Exists(found.Path)) throw new AppException(FriendlyErrors.LocalModelMissing);
+        if (found.RegisteredModelId is { } known && catalog.Find(known) is { } already) return already;
+        var size = new FileInfo(found.Path).Length;
+        var id = $"{found.Runtime}-" + Slug(found.Name);
+        var (min, rec) = EstimateRam(size);
+        var origin = found.Runtime switch { "ollama" => ModelOrigins.Ollama, "lmstudio" => ModelOrigins.LmStudio, _ => ModelOrigins.Local };
+        var model = new ModelDefinition(id, size < (2L << 30) ? ModelTier.Fast : size < (4L << 30) ? ModelTier.Balanced : ModelTier.BestQuality,
+            found.Name, $"Already on this computer ({found.Runtime}).", Path.GetFileName(found.Path), "", found.Sha256 ?? "", size, min, rec, 8192,
+            found.Family ?? "", found.Parameters ?? "", found.Quantization ?? "", "see the model's own licence")
+        {
+            Origin = origin,
+            LocalPath = found.Path,
+            Details = new ModelDetails(found.Runtime, [], null, null, new Dictionary<string, ModelText>(), Estimated: true),
+        };
+        await userModels.AddAsync(model, ct);
+        await audit.WriteAsync(AuditEventTypes.ModelSelected, actor, $"added local {id} ({found.Runtime}, used in place)", ct);
+        return model;
+    }
+
+    /// <summary>Memory estimate for models without reviewed figures: the CPU need rounded up, and 1.5× that as comfortable.</summary>
+    public static (long Min, long Recommended) EstimateRam(long sizeBytes)
+    {
+        const long gib = 1L << 30;
+        var need = (long)(sizeBytes * 1.15) + (384L << 20) + gib;
+        var min = (need + gib - 1) / gib * gib;
+        return (min, (long)Math.Ceiling(min * 1.5 / gib) * gib);
+    }
+
+    private static string Slug(string s)
+    {
+        var chars = s.ToLowerInvariant().Select(c => char.IsAsciiLetterOrDigit(c) ? c : '-').ToArray();
+        var slug = string.Join('-', new string(chars).Split('-', StringSplitOptions.RemoveEmptyEntries));
+        return slug.Length > 60 ? slug[..60].TrimEnd('-') : slug;
     }
 
     /// <summary>Makes an installed model the active one and loads it (unloading the previous one).</summary>
