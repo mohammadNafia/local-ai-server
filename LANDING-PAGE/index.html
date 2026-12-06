@@ -4,28 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Local AI Server — one computer, a private AI for every device</title>
-  <meta name="description" content="A university project: turn a laptop or desktop into a private AI server that phones, tablets and other computers on the same Wi-Fi can use. No cloud, no Ollama, works offline.">
+  <meta name="description" content="A university project: turn a laptop or desktop into a private AI server that phones, tablets and other computers can use from anywhere. The AI runs only on your computer. English and Arabic.">
+  <script src="lang.js"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
+  <a class="skip" href="#main"><span data-l="en">Skip to content</span><span data-l="ar">انتقل إلى المحتوى</span></a>
 
   <header class="site-header">
     <div class="wrap header-row">
-      <a class="brand" href="#top" aria-label="Local AI Server, back to top">
-        <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0F766E"/><g stroke="#fff" stroke-width="4"><line x1="32" y1="26" x2="14" y2="48"/><line x1="32" y1="26" x2="32" y2="50"/><line x1="32" y1="26" x2="50" y2="48"/></g><g fill="#fff"><circle cx="32" cy="26" r="10"/><circle cx="14" cy="48" r="6"/><circle cx="32" cy="50" r="6"/><circle cx="50" cy="48" r="6"/></g></svg>
-        <span>Local AI Server</span>
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span lang="en" dir="ltr">Local AI Server</span>
       </a>
-      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav id="site-nav" class="site-nav" aria-label="Sections">
-        <a href="#how">How it works</a>
-        <a href="#architecture">Architecture</a>
-        <a href="#security">Security</a>
-        <a href="#results">Results</a>
-        <a href="#docs">Documentation</a>
-        <a href="/app">Open the app</a>
-        <a href="/admin">Manage your computer</a>
+        <a href="#how"><span data-l="en">How it works</span><span data-l="ar">كيف يعمل</span></a>
+        <a href="#models"><span data-l="en">Models</span><span data-l="ar">النماذج</span></a>
+        <a href="#security"><span data-l="en">Security</span><span data-l="ar">الأمان</span></a>
+        <a href="#results"><span data-l="en">Results</span><span data-l="ar">النتائج</span></a>
+        <a href="#docs"><span data-l="en">Docs</span><span data-l="ar">التوثيق</span></a>
       </nav>
+      <div class="header-actions">
+        <button class="lang-switch" type="button"><span data-l="en" lang="ar">العربية</span><span data-l="ar" lang="en">English</span></button>
+        <a class="btn small primary" href="/app"><span data-l="en">Open the app</span><span data-l="ar">افتح التطبيق</span></a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">☰</button>
+      </div>
     </div>
   </header>
 
@@ -33,114 +36,190 @@
     <!-- Hero -->
     <section id="top" class="hero">
       <div class="wrap hero-grid">
-        <div>
-          <p class="kicker">University project · Local-first AI</p>
-          <h1>One computer runs the AI.<br>Every device, anywhere, can use it.</h1>
-          <p class="lead">Local AI Server turns an ordinary laptop or desktop into a private AI server. Phones, tablets and other computers
-            pair by scanning a QR code and chat with a model running on the host — no cloud account, no per-device install, no Ollama,
-            and it keeps working when the internet is off.</p>
-          <p class="lead">The AI model is downloaded to, and runs on, the owner's own computer. Phones anywhere in the world connect through
-            this site with nothing but the <strong>pairing key</strong> shown on that computer.</p>
+        <div class="hero-copy">
+          <p class="pill"><span class="pill-dot" aria-hidden="true"></span>
+            <span data-l="en">University project · Private, local-first AI</span><span data-l="ar">مشروع جامعي · ذكاء اصطناعي خاص يعمل محلياً</span></p>
+          <h1>
+            <span data-l="en">Your own AI.<br>On your computer.<br><mark>For every device.</mark></span>
+            <span data-l="ar">ذكاؤك الاصطناعي الخاص،<br>على حاسوبك،<br><mark>لكل أجهزتك.</mark></span>
+          </h1>
+          <p class="lead" data-l="en">Local AI Server turns an ordinary laptop or desktop into a private AI server. Phones, tablets and other
+            computers pair with an 8-character key or a QR code and chat with the model running on that computer — from the same room or from
+            the other side of the world. No AI cloud service, no per-device install.</p>
+          <p class="lead" data-l="ar">يحوّل Local AI Server حاسوباً عادياً إلى خادم ذكاء اصطناعي خاص. ترتبط الهواتف والأجهزة اللوحية والحواسيب
+            الأخرى بمفتاح من 8 خانات أو برمز QR، وتتحدث مع النموذج الذي يعمل على ذلك الحاسوب، سواء كانت في الغرفة نفسها أو في الطرف الآخر من
+            العالم. لا خدمة ذكاء اصطناعي سحابية، ولا تثبيت على كل جهاز.</p>
           <div class="cta-row">
-            <a class="btn primary" href="/app">Open the app &amp; pair</a>
-            <a class="btn" href="/admin">Manage your computer</a>
-            <a class="btn" href="#how">See how it works</a>
-            <a class="btn" href="../DOCS/UNIVERSITY_DEMO_GUIDE.md">Classroom demo guide</a>
+            <a class="btn primary big" href="/app"><span data-l="en">Open the app &amp; pair</span><span data-l="ar">افتح التطبيق واربط جهازك</span> <span class="fwd" aria-hidden="true">→</span></a>
+            <a class="btn big" href="/admin"><span data-l="en">Manage your computer</span><span data-l="ar">أدِر حاسوبك</span></a>
           </div>
+          <ul class="hero-facts">
+            <li><span data-l="en">Models stay on your PC</span><span data-l="ar">النماذج تبقى على حاسوبك</span></li>
+            <li><span data-l="en">English &amp; Arabic</span><span data-l="ar">عربي وإنجليزي</span></li>
+            <li><span data-l="en">Open source stack</span><span data-l="ar">تقنيات مفتوحة المصدر</span></li>
+          </ul>
         </div>
-        <figure class="hero-figure">
-          <img src="assets/client-chat.png" width="390" height="844" alt="A phone browser chatting with the Local AI Server: the answer streams in, with first-token time and tokens per second shown under it.">
-          <figcaption>A phone using the laptop's model over Wi-Fi.</figcaption>
+
+        <!-- product illustration, drawn in HTML (not a photo of a real conversation) -->
+        <figure class="hero-art" aria-hidden="true">
+          <div class="mock">
+            <div class="mock-bar"><span></span><span></span><span></span></div>
+            <div class="mock-body">
+              <div class="mock-side">
+                <div class="mock-item active"></div><div class="mock-item"></div><div class="mock-item"></div>
+              </div>
+              <div class="mock-chat">
+                <div class="bubble user"><span data-l="en">Summarize this report in three points</span><span data-l="ar">لخّص هذا التقرير في ثلاث نقاط</span></div>
+                <div class="bubble ai">
+                  <span data-l="en">1. Sales grew 12%.<br>2. Costs stayed flat.<br>3. Next step: expand to two new cities.</span>
+                  <span data-l="ar">١. نمت المبيعات 12٪.<br>٢. بقيت التكاليف ثابتة.<br>٣. الخطوة التالية: التوسع إلى مدينتين جديدتين.</span>
+                </div>
+                <div class="mock-meta">GPU · 122 tok/s</div>
+                <div class="mock-input"><span data-l="en">Message the local AI…</span><span data-l="ar">اكتب رسالتك…</span><b>↑</b></div>
+              </div>
+            </div>
+          </div>
+          <div class="float-card fc-1"><span class="fc-dot"></span><span data-l="en">Running on this computer</span><span data-l="ar">يعمل على هذا الحاسوب</span></div>
+          <div class="float-card fc-2"><span class="fc-key" dir="ltr">K7Q4-MX2P</span><span data-l="en">pairing key</span><span data-l="ar">مفتاح الاقتران</span></div>
         </figure>
       </div>
     </section>
 
     <!-- Problem -->
     <section id="problem" class="section">
-      <div class="wrap narrow">
-        <h2>The problem</h2>
-        <p>Capable language models normally run in one of two places. In the <strong>cloud</strong>, where every question leaves the
-          building, costs money per use, and stops when the connection does. Or <strong>on each device</strong>, which a phone, an older
-          laptop or a school tablet simply cannot do well.</p>
-        <p>Yet most homes, labs and classrooms already have one machine that <em>can</em> run a model comfortably. This project asks:
-          what if that one computer served everyone nearby, privately, over the local network?</p>
+      <div class="wrap two-col center">
+        <div>
+          <p class="eyebrow"><span data-l="en">The problem</span><span data-l="ar">المشكلة</span></p>
+          <h2><span data-l="en">Good AI usually lives in someone else's cloud.</span><span data-l="ar">الذكاء الاصطناعي الجيد يعيش عادةً في سحابة غيرك.</span></h2>
+        </div>
+        <div>
+          <p data-l="en">Capable language models normally run in the <strong>cloud</strong>, where every question leaves your hands, costs
+            money per use and depends on someone else's service, or <strong>on each device</strong>, which a phone, an older laptop or a school
+            tablet cannot do well.</p>
+          <p data-l="en">Yet most homes, labs and classrooms already have one machine that <em>can</em> run a model comfortably. This project
+            makes that one computer serve everyone, privately.</p>
+          <p data-l="ar">تعمل النماذج اللغوية القوية عادةً في <strong>السحابة</strong>، حيث يخرج كل سؤال من يدك ويكلّف مالاً ويعتمد على خدمة
+            غيرك، أو <strong>على كل جهاز</strong> بمفرده، وهذا ما لا يستطيعه الهاتف أو الحاسوب القديم أو جهاز المدرسة اللوحي.</p>
+          <p data-l="ar">لكن معظم البيوت والمختبرات والصفوف فيها جهاز واحد <em>يستطيع</em> تشغيل نموذج بسهولة. هذا المشروع يجعل ذلك الحاسوب يخدم
+            الجميع، بخصوصية تامة.</p>
+        </div>
       </div>
     </section>
 
     <!-- How it works -->
-    <section id="how" class="section alt">
+    <section id="how" class="section tint-sky">
       <div class="wrap">
-        <h2>How it works</h2>
+        <p class="eyebrow"><span data-l="en">How it works</span><span data-l="ar">كيف يعمل</span></p>
+        <h2><span data-l="en">Three steps, no command line.</span><span data-l="ar">ثلاث خطوات، بلا سطر أوامر.</span></h2>
         <ol class="steps">
-          <li>
+          <li class="card">
             <span class="step-n" aria-hidden="true">1</span>
-            <h3>Install and choose a model</h3>
-            <p>The app checks the computer's processor, memory and graphics card and recommends <strong>Fast</strong>,
-              <strong>Balanced</strong> or <strong>Best Quality</strong>. The download starts only after you confirm its size, and every
-              file is verified before use.</p>
+            <h3><span data-l="en">Choose a model</span><span data-l="ar">اختر نموذجاً</span></h3>
+            <p data-l="en">The app checks the processor, memory and graphics card and recommends a model for general chat, for coding and for
+              fast replies — with the reason in plain words. It also finds models you already have in Ollama, LM Studio or your own folders.</p>
+            <p data-l="ar">يفحص التطبيق المعالج والذاكرة وكرت الشاشة ويقترح نموذجاً للمحادثة العامة وللبرمجة وللردود السريعة، مع سبب واضح لكل
+              اقتراح. ويجد أيضاً النماذج الموجودة لديك في Ollama أو LM Studio أو مجلداتك.</p>
           </li>
-          <li>
+          <li class="card">
             <span class="step-n" aria-hidden="true">2</span>
-            <h3>Start the server — a QR code appears</h3>
-            <p>The model loads on the graphics card when one fits, otherwise on the processor. The host window shows a one-time QR code and a
-              6-digit code for devices without a camera.</p>
+            <h3><span data-l="en">Download it, safely</span><span data-l="ar">نزّله بأمان</span></h3>
+            <p data-l="en">The download starts only after you confirm its size and the free space. Real progress, pause and resume, and a SHA-256
+              check at the end: a damaged file is never loaded.</p>
+            <p data-l="ar">لا يبدأ التنزيل إلا بعد أن تؤكد حجمه والمساحة المتاحة. تقدّم حقيقي، وإيقاف مؤقت واستئناف، وتحقق SHA-256 في النهاية:
+              الملف التالف لا يُحمَّل أبداً.</p>
           </li>
-          <li>
+          <li class="card">
             <span class="step-n" aria-hidden="true">3</span>
-            <h3>Scan, pair, ask</h3>
-            <p>Scan with a phone on the same Wi-Fi, give it a name, and the host approves it. The answer streams back word by word — the
-              laptop does the thinking, the phone only displays it.</p>
+            <h3><span data-l="en">Pair and ask — from anywhere</span><span data-l="ar">اربط واسأل، من أي مكان</span></h3>
+            <p data-l="en">Open this site on a phone, type the pairing key (or scan the QR), and the owner approves it. The answer streams back
+              word by word: the computer does the thinking, the phone only shows it.</p>
+            <p data-l="ar">افتح هذا الموقع على الهاتف، واكتب مفتاح الاقتران (أو امسح رمز QR)، ويوافق صاحب الحاسوب. تصل الإجابة كلمة بكلمة:
+              الحاسوب يفكّر، والهاتف يعرض فقط.</p>
           </li>
         </ol>
       </div>
     </section>
 
-    <!-- Architecture -->
-    <section id="architecture" class="section">
+    <!-- Features -->
+    <section id="features" class="section">
       <div class="wrap">
-        <h2>Architecture</h2>
-        <p class="section-lead">Clients never talk to the model directly. Every request passes through the server's authenticated API and a
-          fair queue; the inference engine listens on the host's loopback address only.</p>
-        <figure class="diagram">
-          <svg viewBox="0 0 1000 430" role="img" aria-labelledby="arch-title arch-desc">
+        <p class="eyebrow"><span data-l="en">Features</span><span data-l="ar">المزايا</span></p>
+        <h2><span data-l="en">Everything a private AI server needs.</span><span data-l="ar">كل ما يحتاجه خادم ذكاء اصطناعي خاص.</span></h2>
+        <ul class="feature-grid">
+          <li class="card tint-lavender"><span class="f-icon" aria-hidden="true">◈</span>
+            <h3><span data-l="en">Recommendations that explain themselves</span><span data-l="ar">اقتراحات تشرح نفسها</span></h3>
+            <p data-l="en">Best installed and best downloadable model per use, based on this computer's RAM, graphics memory and disk — with the numbers behind it.</p>
+            <p data-l="ar">أفضل نموذج مثبّت وأفضل نموذج للتنزيل لكل استخدام، حسب ذاكرة الحاسوب وكرت الشاشة والقرص، مع الأرقام التي بُني عليها الاختيار.</p></li>
+          <li class="card tint-mint"><span class="f-icon" aria-hidden="true">↓</span>
+            <h3><span data-l="en">Model library</span><span data-l="ar">مكتبة النماذج</span></h3>
+            <p data-l="en">Search by name or use, filter by size, provider and hardware, read strengths and limits, and search Hugging Face live.</p>
+            <p data-l="ar">ابحث بالاسم أو الاستخدام، وصفِّ حسب الحجم والمزوّد والعتاد، واقرأ نقاط القوة والضعف، وابحث مباشرة في Hugging Face.</p></li>
+          <li class="card tint-lemon"><span class="f-icon" aria-hidden="true">⌂</span>
+            <h3><span data-l="en">Uses what you already have</span><span data-l="ar">يستخدم ما لديك مسبقاً</span></h3>
+            <p data-l="en">Finds Ollama and LM Studio models and folders you choose. It never moves, changes or deletes your files.</p>
+            <p data-l="ar">يجد نماذج Ollama وLM Studio والمجلدات التي تختارها، ولا ينقل ملفاتك أو يعدّلها أو يحذفها أبداً.</p></li>
+          <li class="card"><span class="f-icon" aria-hidden="true">▭</span>
+            <h3><span data-l="en">Pairing from anywhere</span><span data-l="ar">اقتران من أي مكان</span></h3>
+            <p data-l="en">An 8-character key or QR code, owner approval, and a separate credential for each device that can be revoked alone.</p>
+            <p data-l="ar">مفتاح من 8 خانات أو رمز QR، وموافقة صاحب الحاسوب، وبيانات دخول مستقلة لكل جهاز يمكن إلغاؤها وحدها.</p></li>
+          <li class="card"><span class="f-icon" aria-hidden="true">💬</span>
+            <h3><span data-l="en">Streaming chat</span><span data-l="ar">محادثة فورية</span></h3>
+            <p data-l="en">Answers arrive word by word, with Stop, history, and a fair queue that shows each device its place in line.</p>
+            <p data-l="ar">تصل الإجابات كلمة بكلمة، مع زر إيقاف وسجل محادثات وطابور عادل يُظهر لكل جهاز دوره.</p></li>
+          <li class="card"><span class="f-icon" aria-hidden="true">ع</span>
+            <h3><span data-l="en">Arabic and English</span><span data-l="ar">العربية والإنجليزية</span></h3>
+            <p data-l="en">The whole app, dashboard and this site in both languages, with a proper right-to-left layout.</p>
+            <p data-l="ar">التطبيق ولوحة التحكم وهذا الموقع باللغتين، مع اتجاه صحيح من اليمين إلى اليسار.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Architecture -->
+    <section id="architecture" class="section tint-soft">
+      <div class="wrap">
+        <p class="eyebrow"><span data-l="en">Architecture</span><span data-l="ar">البنية</span></p>
+        <h2><span data-l="en">The model never leaves the computer.</span><span data-l="ar">النموذج لا يغادر الحاسوب أبداً.</span></h2>
+        <p class="section-lead" data-l="en">Devices never talk to the model directly. Every request passes through the server's authenticated API and
+          a fair queue; the inference engine listens on the computer's loopback address only. Through the internet, this site only forwards
+          encrypted traffic to the computer that dialled out to it.</p>
+        <p class="section-lead" data-l="ar">لا تتحدث الأجهزة مع النموذج مباشرة. يمر كل طلب عبر واجهة الخادم المحمية وطابور عادل، ومحرّك الذكاء
+          الاصطناعي يستمع على عنوان الحاسوب الداخلي فقط. وعبر الإنترنت، يمرّر هذا الموقع حركة مشفّرة فقط إلى الحاسوب الذي اتصل به.</p>
+        <figure class="diagram card">
+          <svg viewBox="0 0 1000 430" role="img" aria-labelledby="arch-title arch-desc" dir="ltr">
             <title id="arch-title">System architecture</title>
-            <desc id="arch-desc">Phones, tablets and PCs on the Wi-Fi connect to the server's authenticated LAN API on the host. Inside the host,
-              requests flow to a queue, then the runtime manager, then llama.cpp which listens on 127.0.0.1 only, which loads the GGUF model file.</desc>
+            <desc id="arch-desc">Phones, tablets and PCs connect to the server's authenticated API on the host. Inside the host, requests flow to a
+              queue, then the runtime manager, then llama.cpp which listens on 127.0.0.1 only, which loads the GGUF model file.</desc>
             <defs>
-              <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3d4650"/></marker>
+              <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2c2c2c"/></marker>
             </defs>
-            <!-- clients -->
             <g class="d-client">
-              <rect x="20" y="70" width="170" height="64" rx="10"/><text x="105" y="100">Phone</text><text class="d-sub" x="105" y="120">browser · paired</text>
-              <rect x="20" y="183" width="170" height="64" rx="10"/><text x="105" y="213">Tablet</text><text class="d-sub" x="105" y="233">browser · paired</text>
-              <rect x="20" y="296" width="170" height="64" rx="10"/><text x="105" y="326">Another PC</text><text class="d-sub" x="105" y="346">app / Python · /v1</text>
+              <rect x="20" y="70" width="170" height="64" rx="14"/><text x="105" y="100">Phone</text><text class="d-sub" x="105" y="120">browser · paired</text>
+              <rect x="20" y="183" width="170" height="64" rx="14"/><text x="105" y="213">Tablet</text><text class="d-sub" x="105" y="233">browser · paired</text>
+              <rect x="20" y="296" width="170" height="64" rx="14"/><text x="105" y="326">Another PC</text><text class="d-sub" x="105" y="346">app / Python · /v1</text>
             </g>
-            <text class="d-label" x="105" y="40">Wi-Fi network</text>
-            <!-- trust boundary -->
-            <rect class="d-boundary" x="250" y="20" width="730" height="395" rx="16"/>
+            <text class="d-label" x="105" y="40">Anywhere · via this site</text>
+            <rect class="d-boundary" x="250" y="20" width="730" height="395" rx="20"/>
             <text class="d-boundary-label" x="268" y="46">Host computer — trust boundary</text>
-            <!-- api -->
             <g class="d-box">
-              <rect x="280" y="110" width="190" height="130" rx="10"/>
-              <text x="375" y="150">Authenticated</text><text x="375" y="172">LAN API :47800</text>
+              <rect x="280" y="110" width="190" height="130" rx="14"/>
+              <text x="375" y="150">Authenticated</text><text x="375" y="172">API :47800</text>
               <text class="d-sub" x="375" y="200">device tokens</text><text class="d-sub" x="375" y="218">rate limits · SSE</text>
             </g>
             <g class="d-box">
-              <rect x="510" y="70" width="190" height="80" rx="10"/><text x="605" y="105">Request queue</text><text class="d-sub" x="605" y="127">fair · per-device limits</text>
+              <rect x="510" y="70" width="190" height="80" rx="14"/><text x="605" y="105">Request queue</text><text class="d-sub" x="605" y="127">fair · per-device limits</text>
             </g>
             <g class="d-box">
-              <rect x="510" y="185" width="190" height="80" rx="10"/><text x="605" y="220">Runtime manager</text><text class="d-sub" x="605" y="242">load · supervise · restart</text>
+              <rect x="510" y="185" width="190" height="80" rx="14"/><text x="605" y="220">Runtime manager</text><text class="d-sub" x="605" y="242">load · supervise · restart</text>
             </g>
             <g class="d-engine">
-              <rect x="510" y="300" width="190" height="90" rx="10"/><text x="605" y="335">llama.cpp server</text><text class="d-sub" x="605" y="357">127.0.0.1 only</text><text class="d-sub" x="605" y="375">per-run API key</text>
+              <rect x="510" y="300" width="190" height="90" rx="14"/><text x="605" y="335">llama.cpp server</text><text class="d-sub" x="605" y="357">127.0.0.1 only</text><text class="d-sub" x="605" y="375">per-run API key</text>
             </g>
-            <g class="d-box">
-              <rect x="760" y="300" width="190" height="90" rx="10"/><text x="855" y="335">GGUF model</text><text class="d-sub" x="855" y="357">SHA-256 verified</text><text class="d-sub" x="855" y="375">GPU or CPU</text>
+            <g class="d-model">
+              <rect x="760" y="300" width="190" height="90" rx="14"/><text x="855" y="335">GGUF model</text><text class="d-sub" x="855" y="357">SHA-256 verified</text><text class="d-sub" x="855" y="375">GPU or CPU</text>
             </g>
             <g class="d-store">
-              <rect x="280" y="305" width="190" height="80" rx="10"/><text x="375" y="340">SQLite</text><text class="d-sub" x="375" y="362">devices · chats · audit</text>
+              <rect x="280" y="305" width="190" height="80" rx="14"/><text x="375" y="340">SQLite</text><text class="d-sub" x="375" y="362">devices · chats · audit</text>
             </g>
-            <!-- arrows -->
             <g class="d-arrow">
               <line x1="190" y1="102" x2="278" y2="145" marker-end="url(#arr)"/>
               <line x1="190" y1="215" x2="278" y2="185" marker-end="url(#arr)"/>
@@ -152,81 +231,86 @@
               <line x1="375" y1="240" x2="375" y2="303" marker-end="url(#arr)" class="d-dashed"/>
             </g>
           </svg>
-          <figcaption>Everything inside the dashed boundary runs on the host. The engine is not reachable from the network at all.</figcaption>
+          <figcaption><span data-l="en">Everything inside the dashed boundary runs on the owner's computer. The engine is not reachable from any network.</span>
+            <span data-l="ar">كل ما داخل الإطار المتقطع يعمل على حاسوب المالك. ولا يمكن الوصول إلى المحرّك من أي شبكة.</span></figcaption>
         </figure>
-        <p class="note">The backend follows Clean Architecture: <strong>Domain</strong> (rules) ← <strong>Application</strong> (use cases and
-          interfaces such as <code>ILocalInferenceRuntime</code>) ← <strong>Infrastructure</strong> (llama.cpp, SQLite, mDNS) ←
-          <strong>API</strong>. See <a href="../DOCS/ARCHITECTURE.md">ARCHITECTURE.md</a>.</p>
+        <p class="note" data-l="en">The backend follows Clean Architecture: <strong>Domain</strong> ← <strong>Application</strong> ←
+          <strong>Infrastructure</strong> ← <strong>API</strong>. See <a href="../DOCS/ARCHITECTURE.md">ARCHITECTURE.md</a>.</p>
+        <p class="note" data-l="ar">يتبع الخادم البنية النظيفة (Clean Architecture): <strong>Domain</strong> ← <strong>Application</strong> ←
+          <strong>Infrastructure</strong> ← <strong>API</strong>. انظر <a href="../DOCS/ARCHITECTURE.md">ARCHITECTURE.md</a>.</p>
       </div>
     </section>
 
-    <!-- Features -->
-    <section id="features" class="section alt">
+    <!-- Models -->
+    <section id="models" class="section">
       <div class="wrap">
-        <h2>Features</h2>
-        <ul class="feature-list">
-          <li><h3>Hardware check and recommendation</h3><p>Detects CPU, AVX2, RAM, disk, and NVIDIA/AMD/Intel graphics, then suggests the model this computer can run well.</p></li>
-          <li><h3>Model management</h3><p>Download with progress, cancel, resume, verify, repair, remove and switch — always with your confirmation first.</p></li>
-          <li><h3>QR pairing</h3><p>One-time QR code or 6-digit code, host approval, and a separate credential for each device.</p></li>
-          <li><h3>Streaming chat</h3><p>Answers arrive token by token, with a Stop button, conversation history and automatic context trimming.</p></li>
-          <li><h3>Automatic discovery</h3><p>Advertises <code>_localai._tcp.local</code> over mDNS and answers for <code>local-ai.local</code>; the QR works where mDNS does not.</p></li>
-          <li><h3>Host dashboard</h3><p>Overview, AI, devices, test chat, usage metrics, settings, audit history and logs — on the host computer only.</p></li>
-          <li><h3>Self-healing</h3><p>A crashed engine is restarted automatically; a damaged engine or model file is detected and re-downloaded.</p></li>
-          <li><h3>Works offline</h3><p>After the one-time download, pairing, chat and the dashboard need only the local network.</p></li>
-        </ul>
+        <p class="eyebrow"><span data-l="en">Local AI, managed for you</span><span data-l="ar">ذكاء اصطناعي محلي، نديره لك</span></p>
+        <h2><span data-l="en">A reviewed catalog, pinned and verified.</span><span data-l="ar">قائمة نماذج مُراجَعة، مثبّتة ومُتحقَّق منها.</span></h2>
+        <p class="section-lead" data-l="en">No Ollama or command line needed. The app downloads a pinned build of <strong>llama.cpp</strong>, starts it
+          as its own process, uses the graphics card when the model fits and the processor otherwise. Every model below is pinned to an exact
+          file, size and SHA-256.</p>
+        <p class="section-lead" data-l="ar">لا حاجة إلى Ollama أو سطر الأوامر. ينزّل التطبيق نسخة محددة من <strong>llama.cpp</strong> ويشغّلها
+          كعملية مستقلة، ويستخدم كرت الشاشة إذا اتسع للنموذج وإلا فالمعالج. كل نموذج أدناه مثبّت بملف وحجم وبصمة SHA-256 محددة.</p>
+        <div class="table-wrap card">
+          <table>
+            <caption><span data-l="en">Model catalog (catalog reviewed on 6 December 2026)</span><span data-l="ar">قائمة النماذج (رُوجعت في 6 ديسمبر 2026)</span></caption>
+            <thead><tr>
+              <th scope="col"><span data-l="en">Model</span><span data-l="ar">النموذج</span></th>
+              <th scope="col"><span data-l="en">Good for</span><span data-l="ar">مناسب لـ</span></th>
+              <th scope="col"><span data-l="en">Download</span><span data-l="ar">التنزيل</span></th>
+              <th scope="col"><span data-l="en">Memory (min · recommended)</span><span data-l="ar">الذاكرة (الأدنى · الموصى بها)</span></th>
+              <th scope="col"><span data-l="en">Arabic</span><span data-l="ar">العربية</span></th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row" dir="ltr">Qwen3.5 2B</th><td><span data-l="en">Chat · fast · writing</span><span data-l="ar">محادثة · سريع · كتابة</span></td><td dir="ltr">1.28 GB</td><td dir="ltr">4 · 8 GB</td><td><span class="yes" data-l="en">Yes</span><span class="yes" data-l="ar">نعم</span></td></tr>
+              <tr><th scope="row" dir="ltr">Qwen3.5 4B</th><td><span data-l="en">Chat · writing · reasoning</span><span data-l="ar">محادثة · كتابة · تفكير منطقي</span></td><td dir="ltr">2.74 GB</td><td dir="ltr">8 · 16 GB</td><td><span class="yes" data-l="en">Yes</span><span class="yes" data-l="ar">نعم</span></td></tr>
+              <tr><th scope="row" dir="ltr">Qwen3.5 9B</th><td><span data-l="en">Chat · writing · reasoning</span><span data-l="ar">محادثة · كتابة · تفكير منطقي</span></td><td dir="ltr">5.68 GB</td><td dir="ltr">12 · 24 GB</td><td><span class="yes" data-l="en">Yes</span><span class="yes" data-l="ar">نعم</span></td></tr>
+              <tr><th scope="row" dir="ltr">Llama 3.2 3B</th><td><span data-l="en">Chat · writing</span><span data-l="ar">محادثة · كتابة</span></td><td dir="ltr">2.02 GB</td><td dir="ltr">6 · 12 GB</td><td><span data-l="en">Not officially</span><span data-l="ar">غير رسمياً</span></td></tr>
+              <tr><th scope="row" dir="ltr">Phi-4 mini</th><td><span data-l="en">Chat · reasoning</span><span data-l="ar">محادثة · تفكير منطقي</span></td><td dir="ltr">2.49 GB</td><td dir="ltr">8 · 16 GB</td><td><span data-l="en">Limited</span><span data-l="ar">محدود</span></td></tr>
+              <tr><th scope="row" dir="ltr">Qwen2.5-Coder 1.5B</th><td><span data-l="en">Coding</span><span data-l="ar">برمجة</span></td><td dir="ltr">1.12 GB</td><td dir="ltr">4 · 8 GB</td><td><span data-l="en">Limited</span><span data-l="ar">محدود</span></td></tr>
+              <tr><th scope="row" dir="ltr">Qwen2.5-Coder 7B</th><td><span data-l="en">Coding</span><span data-l="ar">برمجة</span></td><td dir="ltr">4.68 GB</td><td dir="ltr">10 · 20 GB</td><td><span data-l="en">Limited</span><span data-l="ar">محدود</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout card tint-lemon">
+          <h3><span data-l="en">It knows today's date</span><span data-l="ar">يعرف تاريخ اليوم</span></h3>
+          <p data-l="en">A model has no clock. Every request carries the computer's <em>real</em> current date, time and time zone, so "what is
+            today's date?" gets the right answer instead of a guess from training data.</p>
+          <p data-l="ar">النموذج لا يملك ساعة. يُرسَل مع كل طلب التاريخ والوقت والمنطقة الزمنية <em>الحقيقية</em> للحاسوب، فيأتي جواب «ما تاريخ
+            اليوم؟» صحيحاً لا تخميناً من بيانات التدريب.</p>
+        </div>
       </div>
     </section>
 
     <!-- Security -->
-    <section id="security" class="section">
+    <section id="security" class="section tint-mint">
       <div class="wrap">
-        <h2>Security</h2>
-        <p class="section-lead">Anyone on the same Wi-Fi can send requests to the host, so nothing reaches the model without a credential the
-          host owner approved.</p>
-        <div class="two-col">
-          <ul class="checks">
-            <li><strong>One-time pairing.</strong> The QR holds a random 128-bit secret that expires in 5 minutes and works once; the 6-digit
-              code is destroyed after 5 wrong guesses.</li>
-            <li><strong>One token per device.</strong> 256-bit random tokens, stored only as SHA-256 hashes. Revoking one device never affects another.</li>
-            <li><strong>Host-only management.</strong> The admin API requires a loopback connection, a loopback Host header (against DNS
-              rebinding) and a key only the host app holds.</li>
-          </ul>
-          <ul class="checks">
-            <li><strong>Engine on loopback.</strong> llama.cpp binds to 127.0.0.1 with a fresh random API key every start, so the LAN cannot
-              reach it directly.</li>
-            <li><strong>Rate limits and size limits.</strong> Pairing attempts, API bursts and request bodies are bounded; malformed input is
-              rejected with a clear error.</li>
-            <li><strong>Verified downloads.</strong> Engine and models are pinned by URL, exact size and SHA-256; a mismatch is deleted, never loaded.</li>
-          </ul>
+        <p class="eyebrow"><span data-l="en">Security</span><span data-l="ar">الأمان</span></p>
+        <h2><span data-l="en">Nothing reaches the model without your approval.</span><span data-l="ar">لا شيء يصل إلى النموذج دون موافقتك.</span></h2>
+        <div class="check-grid">
+          <div class="card"><h3><span data-l="en">Short-lived pairing</span><span data-l="ar">اقتران قصير العمر</span></h3>
+            <p data-l="en">Pairing keys and QR codes expire within minutes, work once and are rate-limited; the owner approves each device.</p>
+            <p data-l="ar">مفاتيح الاقتران ورموز QR تنتهي خلال دقائق، وتعمل مرة واحدة، ومحاولاتها محدودة، ويوافق المالك على كل جهاز.</p></div>
+          <div class="card"><h3><span data-l="en">One token per device</span><span data-l="ar">مفتاح لكل جهاز</span></h3>
+            <p data-l="en">Random 256-bit tokens, stored only as SHA-256 hashes. Revoking one device never affects another.</p>
+            <p data-l="ar">مفاتيح عشوائية بطول 256 بت تُخزَّن كبصمات SHA-256 فقط. إلغاء جهاز لا يؤثر على غيره.</p></div>
+          <div class="card"><h3><span data-l="en">Owner-only management</span><span data-l="ar">الإدارة للمالك فقط</span></h3>
+            <p data-l="en">The dashboard needs a key only the computer's app holds; online management uses that computer's private link.</p>
+            <p data-l="ar">لوحة التحكم تحتاج مفتاحاً لا يملكه إلا تطبيق الحاسوب، والإدارة عبر الإنترنت تستخدم الرابط الخاص بذلك الحاسوب.</p></div>
+          <div class="card"><h3><span data-l="en">Engine on loopback</span><span data-l="ar">المحرّك داخلي فقط</span></h3>
+            <p data-l="en">llama.cpp binds to 127.0.0.1 with a fresh random key every start, so no network can reach it directly.</p>
+            <p data-l="ar">يرتبط llama.cpp بالعنوان 127.0.0.1 بمفتاح عشوائي جديد في كل تشغيل، فلا يمكن لأي شبكة الوصول إليه مباشرة.</p></div>
+          <div class="card"><h3><span data-l="en">Verified downloads</span><span data-l="ar">تنزيلات مُتحقَّق منها</span></h3>
+            <p data-l="en">Engine and models are pinned by URL, exact size and SHA-256; a mismatch is deleted, never loaded.</p>
+            <p data-l="ar">المحرّك والنماذج مثبّتة بالرابط والحجم الدقيق وبصمة SHA-256، وأي ملف غير مطابق يُحذف ولا يُحمَّل.</p></div>
+          <div class="card"><h3><span data-l="en">Your files stay yours</span><span data-l="ar">ملفاتك تبقى لك</span></h3>
+            <p data-l="en">Models found in other apps or folders are read in place; the server never moves, changes or deletes them.</p>
+            <p data-l="ar">النماذج الموجودة في تطبيقات أو مجلدات أخرى تُقرأ من مكانها، ولا ينقلها الخادم أو يعدّلها أو يحذفها أبداً.</p></div>
         </div>
-        <p class="note">Known limitation: LAN traffic uses plain HTTP, so a trusted Wi-Fi is assumed. The plan for TLS is in
-          <a href="../DOCS/SECURITY.md">SECURITY.md</a>.</p>
-      </div>
-    </section>
-
-    <!-- Local AI -->
-    <section id="local-ai" class="section alt">
-      <div class="wrap">
-        <h2>Local AI, managed for you</h2>
-        <p class="section-lead">No Ollama, no command line. The app downloads a pinned build of <strong>llama.cpp</strong> (Vulkan build,
-          about 39 MB), starts it as its own child process, picks the graphics card when the model fits, and falls back to the processor
-          otherwise.</p>
-        <div class="table-wrap">
-          <table>
-            <caption>Model catalog (one JSON file is the single source of truth)</caption>
-            <thead><tr><th scope="col">Choice</th><th scope="col">Model</th><th scope="col">Download</th><th scope="col">Suggested memory</th><th scope="col">Good for</th></tr></thead>
-            <tbody>
-              <tr><th scope="row">Fast</th><td>Qwen3.5 2B · Q4_K_M</td><td>1.28 GB</td><td>8 GB RAM (min. 4 GB)</td><td>Almost any computer; short questions and summaries</td></tr>
-              <tr><th scope="row">Balanced</th><td>Qwen3.5 4B · Q4_K_M</td><td>2.74 GB</td><td>16 GB RAM (min. 8 GB)</td><td>Better reasoning and writing on a typical laptop</td></tr>
-              <tr><th scope="row">Best Quality</th><td>Qwen3.5 9B · Q4_K_M</td><td>5.68 GB</td><td>24 GB RAM or an 8 GB graphics card</td><td>The most capable answers on a powerful computer</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="callout">
-          <h3>It knows today's date</h3>
-          <p>A model has no clock. Every request is sent with the host's <em>real</em> current date, time and time zone, computed at that
-            moment — so "what is today's date?" gets the right answer instead of a guess from training data.</p>
-        </div>
+        <p class="note" data-l="en">Through this site, traffic uses HTTPS. In local-network-only mode, devices talk to the computer over plain HTTP, so a
+          trusted Wi-Fi is assumed. Details in <a href="../DOCS/SECURITY.md">SECURITY.md</a>.</p>
+        <p class="note" data-l="ar">عبر هذا الموقع تكون الحركة مشفّرة بـ HTTPS. أما في وضع الشبكة المحلية فقط فتتصل الأجهزة بالحاسوب عبر HTTP
+          غير مشفّر، لذا يُفترض أن تكون شبكة Wi-Fi موثوقة. التفاصيل في <a href="../DOCS/SECURITY.md">SECURITY.md</a>.</p>
       </div>
     </section>
 
@@ -234,19 +318,26 @@
     <section id="sharing" class="section">
       <div class="wrap two-col">
         <div>
-          <h2>Device sharing</h2>
-          <p>A laptop can run only one or two generations at a time without slowing down. A fair queue lets several devices share it:</p>
-          <ul class="plain">
+          <p class="eyebrow"><span data-l="en">Device sharing</span><span data-l="ar">مشاركة الأجهزة</span></p>
+          <h2><span data-l="en">One computer, a fair line for everyone.</span><span data-l="ar">حاسوب واحد، ودور عادل للجميع.</span></h2>
+          <ul class="plain" data-l="en">
             <li>requests run in arrival order, by default one at a time;</li>
-            <li>waiting devices see their position (“waiting in line #2”);</li>
+            <li>waiting devices see their place in line (“waiting in line #2”);</li>
             <li>each device may hold at most two places, so no one fills the line;</li>
             <li>closing the page or pressing Stop ends the generation at once.</li>
           </ul>
-          <p>The same server also speaks the <strong>OpenAI-compatible</strong> API, so existing tools and libraries can use the host — with a
-            paired device token as the key.</p>
+          <ul class="plain" data-l="ar">
+            <li>تُنفَّذ الطلبات بترتيب وصولها، طلب واحد في كل مرة افتراضياً؛</li>
+            <li>ترى الأجهزة المنتظرة دورها («بالانتظار في الدور #2»)؛</li>
+            <li>لكل جهاز مكانان على الأكثر، فلا يملأ أحد الطابور؛</li>
+            <li>إغلاق الصفحة أو الضغط على «إيقاف» ينهي التوليد فوراً.</li>
+          </ul>
+          <p data-l="en">The server also speaks the <strong>OpenAI-compatible</strong> API, so existing tools can use the computer with a paired
+            device token as the key.</p>
+          <p data-l="ar">ويدعم الخادم أيضاً واجهة <strong>متوافقة مع OpenAI</strong>، فتستطيع الأدوات الموجودة استخدام الحاسوب بمفتاح جهاز مرتبط.</p>
         </div>
         <div>
-          <pre class="code" aria-label="Python example"><code><span class="c"># pip install openai — any OpenAI-compatible client works</span>
+          <pre class="code" dir="ltr" aria-label="Python example"><code><span class="c"># pip install openai — any OpenAI-compatible client works</span>
 from openai import OpenAI
 
 client = OpenAI(
@@ -263,55 +354,60 @@ print(reply.choices[0].message.content)</code></pre>
     </section>
 
     <!-- Screenshots -->
-    <section id="screenshots" class="section alt">
+    <section id="screenshots" class="section tint-soft">
       <div class="wrap">
-        <h2>Screenshots</h2>
+        <p class="eyebrow"><span data-l="en">Screenshots</span><span data-l="ar">لقطات الشاشة</span></p>
+        <h2><span data-l="en">From the recorded test run.</span><span data-l="ar">من جولة الاختبار المسجّلة.</span></h2>
         <div class="shots">
-          <figure class="shot wide"><img src="assets/dashboard-overview.png" width="1440" height="900" loading="lazy" alt="Host dashboard overview: server online, Fast model running on the NVIDIA GPU, five paired devices, queue, speed, processor and memory cards."><figcaption>Host dashboard — overview of the server, model, devices and resources.</figcaption></figure>
-          <figure class="shot wide"><img src="assets/dashboard-ai.png" width="1440" height="900" loading="lazy" alt="AI page with the Fast, Balanced and Best Quality model cards, install state and a recommendation for this computer."><figcaption>AI page — choose, download, verify and switch models.</figcaption></figure>
-          <figure class="shot wide"><img src="assets/dashboard-devices.png" width="1440" height="900" loading="lazy" alt="Devices page with the pairing QR code, the 6-digit code, pending approvals and the list of paired devices."><figcaption>Devices — QR pairing, approvals, rename and revoke.</figcaption></figure>
-          <figure class="shot wide"><img src="assets/dashboard-usage.png" width="1440" height="900" loading="lazy" alt="Usage page with request counts, first-token and total times, tokens per second and an hourly chart."><figcaption>Usage — requests, latency and speed per model and device.</figcaption></figure>
-          <figure class="shot phone"><img src="assets/client-pair.png" width="390" height="844" loading="lazy" alt="Phone pairing screen asking only for a device name."><figcaption>Phone — after scanning the QR.</figcaption></figure>
-          <figure class="shot phone"><img src="assets/client-waiting.png" width="390" height="844" loading="lazy" alt="Phone screen waiting for the host to approve the device."><figcaption>Phone — waiting for approval.</figcaption></figure>
-          <figure class="shot phone"><img src="assets/client-chat.png" width="390" height="844" loading="lazy" alt="Phone chat with a streamed answer and its timing."><figcaption>Phone — streamed answer from the laptop.</figcaption></figure>
+          <figure class="shot wide"><img src="assets/dashboard-overview.png" width="1440" height="900" loading="lazy" alt="Host dashboard overview: server online, model running on the GPU, paired devices, queue, speed, processor and memory."><figcaption><span data-l="en">Dashboard — server, model, devices and resources.</span><span data-l="ar">لوحة التحكم — الخادم والنموذج والأجهزة والموارد.</span></figcaption></figure>
+          <figure class="shot wide"><img src="assets/dashboard-ai.png" width="1440" height="900" loading="lazy" alt="Model page with model cards, install state and a recommendation for this computer."><figcaption><span data-l="en">Models — choose, download, verify and switch.</span><span data-l="ar">النماذج — اختر ونزّل وتحقق وبدّل.</span></figcaption></figure>
+          <figure class="shot wide"><img src="assets/dashboard-devices.png" width="1440" height="900" loading="lazy" alt="Devices page with the pairing QR code, pending approvals and the list of paired devices."><figcaption><span data-l="en">Devices — QR pairing, approvals, rename and revoke.</span><span data-l="ar">الأجهزة — اقتران QR وموافقات وإعادة تسمية وإلغاء.</span></figcaption></figure>
+          <figure class="shot wide"><img src="assets/dashboard-usage.png" width="1440" height="900" loading="lazy" alt="Usage page with request counts, timings, tokens per second and an hourly chart."><figcaption><span data-l="en">Usage — requests, latency and speed.</span><span data-l="ar">الاستخدام — الطلبات والزمن والسرعة.</span></figcaption></figure>
+          <figure class="shot phone"><img src="assets/client-pair.png" width="390" height="844" loading="lazy" alt="Phone pairing screen asking for a device name."><figcaption><span data-l="en">Phone — pairing.</span><span data-l="ar">الهاتف — الاقتران.</span></figcaption></figure>
+          <figure class="shot phone"><img src="assets/client-waiting.png" width="390" height="844" loading="lazy" alt="Phone screen waiting for the owner to approve the device."><figcaption><span data-l="en">Phone — waiting for approval.</span><span data-l="ar">الهاتف — بانتظار الموافقة.</span></figcaption></figure>
+          <figure class="shot phone"><img src="assets/client-chat.png" width="390" height="844" loading="lazy" alt="Phone chat with a streamed answer and its timing."><figcaption><span data-l="en">Phone — streamed answer.</span><span data-l="ar">الهاتف — إجابة فورية.</span></figcaption></figure>
         </div>
+        <p class="note"><span data-l="en">Captured during the recorded end-to-end test, before the current redesign.</span><span data-l="ar">التُقطت أثناء اختبار التشغيل الكامل المسجّل، قبل التصميم الحالي.</span></p>
       </div>
     </section>
 
     <!-- Results -->
     <section id="results" class="section">
       <div class="wrap">
-        <h2>Measured results</h2>
-        <p class="section-lead">From the real end-to-end test (real server, real model, real clients — no mocks) on the development laptop:
-          Intel Core i7-13650HX, 16 GB RAM, NVIDIA GeForce RTX 4060 Laptop GPU (8 GB), Fast model (Qwen3.5 2B Q4_K_M), Windows 11.</p>
+        <p class="eyebrow"><span data-l="en">Measured results</span><span data-l="ar">نتائج مقاسة</span></p>
+        <h2><span data-l="en">Real server, real model, real clients.</span><span data-l="ar">خادم حقيقي، نموذج حقيقي، أجهزة حقيقية.</span></h2>
+        <p class="section-lead" data-l="en">From the recorded end-to-end test on the development laptop: Intel Core i7-13650HX, 16 GB RAM, NVIDIA GeForce
+          RTX 4060 Laptop GPU (8 GB), Qwen3.5 2B Q4_K_M, Windows 11.</p>
+        <p class="section-lead" data-l="ar">من اختبار التشغيل الكامل المسجّل على حاسوب التطوير: معالج Intel Core i7-13650HX، وذاكرة 16 غيغابايت، وكرت
+          NVIDIA GeForce RTX 4060 Laptop (8 غيغابايت)، ونموذج Qwen3.5 2B Q4_K_M، ونظام Windows 11.</p>
         <dl class="stats">
-          <div><dt>Generation speed</dt><dd>122–130 <span>tokens/s</span></dd></div>
-          <div><dt>Time to first token</dt><dd>78–85 <span>ms</span></dd></div>
-          <div><dt>Model load (GPU)</dt><dd>1.9 <span>s</span></dd></div>
-          <div><dt>Engine crash → back online</dt><dd>3.8–4.3 <span>s</span></dd></div>
-          <div><dt>End-to-end test steps</dt><dd>16/16 <span>online · 17/17 offline</span></dd></div>
-          <div><dt>Automated tests</dt><dd>114 <span>(81 unit + 33 integration)</span></dd></div>
+          <div class="card tint-sky"><dt><span data-l="en">Generation speed</span><span data-l="ar">سرعة التوليد</span></dt><dd dir="ltr">122–130 <span>tokens/s</span></dd></div>
+          <div class="card tint-mint"><dt><span data-l="en">Time to first token</span><span data-l="ar">زمن أول كلمة</span></dt><dd dir="ltr">78–85 <span>ms</span></dd></div>
+          <div class="card tint-lemon"><dt><span data-l="en">Model load (GPU)</span><span data-l="ar">تحميل النموذج (GPU)</span></dt><dd dir="ltr">1.9 <span>s</span></dd></div>
+          <div class="card tint-lavender"><dt><span data-l="en">Engine crash → back online</span><span data-l="ar">من توقف المحرّك إلى عودته</span></dt><dd dir="ltr">3.8–4.3 <span>s</span></dd></div>
+          <div class="card"><dt><span data-l="en">End-to-end test steps</span><span data-l="ar">خطوات الاختبار الكامل</span></dt><dd dir="ltr">16/16 <span>online · 17/17 offline</span></dd></div>
+          <div class="card"><dt><span data-l="en">Automated tests at that run</span><span data-l="ar">الاختبارات الآلية في تلك الجولة</span></dt><dd dir="ltr">114 <span>(81 unit + 33 integration)</span></dd></div>
         </dl>
-        <p class="note">The end-to-end test also paired a client inside a separate WSL virtual machine, verified the engine port is closed on the
-          LAN address, and observed only loopback and private-network connections during inference. Ranges cover the two recorded runs:
-          <a href="../DOCS/evidence/E2E_RESULTS.md">E2E_RESULTS.md</a> (online) and
+        <p class="note" data-l="en">Ranges cover the two recorded runs: <a href="../DOCS/evidence/E2E_RESULTS.md">E2E_RESULTS.md</a> (online) and
           <a href="../DOCS/evidence/E2E_RESULTS_OFFLINE_SIM.md">E2E_RESULTS_OFFLINE_SIM.md</a> (server cut off from the internet).</p>
+        <p class="note" data-l="ar">تغطي النطاقات الجولتين المسجّلتين: <a href="../DOCS/evidence/E2E_RESULTS.md">E2E_RESULTS.md</a> (مع الإنترنت) و
+          <a href="../DOCS/evidence/E2E_RESULTS_OFFLINE_SIM.md">E2E_RESULTS_OFFLINE_SIM.md</a> (الخادم مفصول عن الإنترنت).</p>
       </div>
     </section>
 
     <!-- Technology -->
-    <section id="technology" class="section alt">
+    <section id="technology" class="section tint-soft">
       <div class="wrap">
-        <h2>Technology</h2>
-        <dl class="tech">
-          <div><dt>Backend</dt><dd>.NET 10, ASP.NET Core minimal APIs, Clean Architecture</dd></div>
-          <div><dt>Inference</dt><dd>llama.cpp <code>llama-server</code> b12870 (Vulkan, Windows x64), GGUF models</dd></div>
-          <div><dt>Storage</dt><dd>SQLite (WAL) for devices, settings, conversations, audit and usage</dd></div>
-          <div><dt>Streaming</dt><dd>Server-Sent Events; OpenAI-compatible <code>/v1</code> chunks</dd></div>
-          <div><dt>Discovery</dt><dd>mDNS / DNS-SD responder written from scratch (RFC 6762/6763)</dd></div>
-          <div><dt>Host app</dt><dd>Windows Forms tray app hosting the server in-process</dd></div>
-          <div><dt>Web apps</dt><dd>React + TypeScript + Vite: phone client and host dashboard</dd></div>
-          <div><dt>Testing</dt><dd>xUnit unit and integration tests, Vitest, Playwright UI checks, Python end-to-end test</dd></div>
+        <p class="eyebrow"><span data-l="en">Technology</span><span data-l="ar">التقنيات</span></p>
+        <dl class="tech" dir="ltr">
+          <div class="card"><dt>Backend</dt><dd>.NET 10, ASP.NET Core minimal APIs, Clean Architecture</dd></div>
+          <div class="card"><dt>Inference</dt><dd>llama.cpp <code>llama-server</code> b12870 (Vulkan, Windows x64), GGUF models</dd></div>
+          <div class="card"><dt>Storage</dt><dd>SQLite (WAL): devices, settings, conversations, audit, usage</dd></div>
+          <div class="card"><dt>Streaming</dt><dd>Server-Sent Events; OpenAI-compatible <code>/v1</code></dd></div>
+          <div class="card"><dt>Cloud</dt><dd>Node.js gateway on Railway: this site, the apps, and an encrypted tunnel to each computer</dd></div>
+          <div class="card"><dt>Host app</dt><dd>Windows Forms tray app hosting the server in-process</dd></div>
+          <div class="card"><dt>Web apps</dt><dd>React + TypeScript + Vite, English and Arabic (RTL)</dd></div>
+          <div class="card"><dt>Testing</dt><dd>xUnit unit and integration tests, Vitest, Python end-to-end test</dd></div>
         </dl>
       </div>
     </section>
@@ -319,50 +415,80 @@ print(reply.choices[0].message.content)</code></pre>
     <!-- Documentation -->
     <section id="docs" class="section">
       <div class="wrap">
-        <h2>Documentation</h2>
+        <p class="eyebrow"><span data-l="en">Documentation</span><span data-l="ar">التوثيق</span></p>
         <ul class="doc-links">
-          <li><a href="../README.md">Project README</a><span>What it is, setup and structure in five minutes</span></li>
-          <li><a href="../DOCS/README.md">Documentation index</a><span>All guides and ADRs</span></li>
-          <li><a href="../DOCS/ARCHITECTURE.md">Architecture</a><span>Components, diagrams and sequence flows</span></li>
-          <li><a href="../DOCS/SECURITY.md">Security</a><span>Threat model, controls and limitations</span></li>
-          <li><a href="../DOCS/API.md">API reference</a><span>Device, host and OpenAI-compatible endpoints</span></li>
-          <li><a href="../DOCS/UNIVERSITY_DEMO_GUIDE.md">University demo guide</a><span>Exact classroom demo steps</span></li>
-          <li><a href="../DOCS/FINAL_IMPLEMENTATION_REPORT.md">Final implementation report</a><span>Decisions, tests, performance, limitations</span></li>
+          <li><a href="../README.md">README</a><span data-l="en">What it is, setup and structure</span><span data-l="ar">ما هو المشروع، وتجهيزه، وبنيته</span></li>
+          <li><a href="../DOCS/README.md">Docs index</a><span data-l="en">All guides and decisions</span><span data-l="ar">كل الأدلة والقرارات</span></li>
+          <li><a href="../DOCS/ARCHITECTURE.md">Architecture</a><span data-l="en">Components, diagrams and flows</span><span data-l="ar">المكوّنات والمخططات والتدفقات</span></li>
+          <li><a href="../DOCS/SECURITY.md">Security</a><span data-l="en">Threat model, controls and limits</span><span data-l="ar">نموذج التهديدات والضوابط والحدود</span></li>
+          <li><a href="../DOCS/API.md">API</a><span data-l="en">Device, host and OpenAI-compatible endpoints</span><span data-l="ar">واجهات الأجهزة والمضيف والمتوافقة مع OpenAI</span></li>
+          <li><a href="../DOCS/UNIVERSITY_DEMO_GUIDE.md">Demo guide</a><span data-l="en">Exact classroom demo steps</span><span data-l="ar">خطوات العرض في الصف</span></li>
+          <li><a href="../DOCS/FINAL_IMPLEMENTATION_REPORT.md">Final report</a><span data-l="en">Decisions, tests, performance, limits</span><span data-l="ar">القرارات والاختبارات والأداء والحدود</span></li>
         </ul>
       </div>
     </section>
 
     <!-- University project -->
-    <section id="project" class="section alt">
+    <section id="project" class="section tint-sky">
       <div class="wrap">
-        <h2>About the university project</h2>
+        <p class="eyebrow"><span data-l="en">About the university project</span><span data-l="ar">عن المشروع الجامعي</span></p>
         <div class="two-col">
-          <div>
-            <h3>Problem</h3>
-            <p>Powerful AI models normally run on cloud infrastructure or individually on each device.</p>
-            <h3>Proposed solution</h3>
-            <p>Use one sufficiently capable computer as a private AI inference server for several nearby devices on the local network.</p>
+          <div class="card">
+            <h3><span data-l="en">Problem</span><span data-l="ar">المشكلة</span></h3>
+            <p data-l="en">Powerful AI models normally run on cloud infrastructure or individually on each device.</p>
+            <p data-l="ar">تعمل نماذج الذكاء الاصطناعي القوية عادةً على بنية سحابية أو على كل جهاز بمفرده.</p>
+            <h3><span data-l="en">Proposed solution</span><span data-l="ar">الحل المقترح</span></h3>
+            <p data-l="en">Use one capable computer as a private AI inference server for many devices.</p>
+            <p data-l="ar">استخدام حاسوب واحد قادر كخادم ذكاء اصطناعي خاص لأجهزة كثيرة.</p>
           </div>
-          <div>
-            <h3>Advantages</h3>
-            <ul class="plain">
+          <div class="card">
+            <h3><span data-l="en">Advantages</span><span data-l="ar">المزايا</span></h3>
+            <ul class="plain" data-l="en">
               <li>Lower hardware requirements for client devices</li>
-              <li>Privacy: questions and answers stay on the local network</li>
+              <li>Privacy: the model and its answers are produced on your computer</li>
               <li>One shared model instead of one per device</li>
-              <li>Offline operation after installation</li>
               <li>Central model management on the host</li>
               <li>Low recurring cost — no per-request fees</li>
               <li>Device independence: any browser, any OS</li>
             </ul>
-            <h3>Challenges</h3>
-            <ul class="plain">
+            <ul class="plain" data-l="ar">
+              <li>متطلبات عتاد أقل للأجهزة المستخدِمة</li>
+              <li>الخصوصية: النموذج وإجاباته تُنتج على حاسوبك</li>
+              <li>نموذج واحد مشترك بدل نموذج لكل جهاز</li>
+              <li>إدارة مركزية للنماذج على الحاسوب المضيف</li>
+              <li>تكلفة مستمرة منخفضة، بلا رسوم لكل طلب</li>
+              <li>استقلال عن الجهاز: أي متصفح وأي نظام</li>
+            </ul>
+            <h3><span data-l="en">Challenges</span><span data-l="ar">التحديات</span></h3>
+            <ul class="plain" data-l="en">
               <li>Host performance limits how many people it serves</li>
-              <li>Network latency on busy Wi-Fi</li>
-              <li>Security of a service on a shared network</li>
-              <li>Concurrency on hardware built for one user</li>
+              <li>Network latency</li>
+              <li>Security of a shared service</li>
               <li>Model size versus memory</li>
               <li>Hardware compatibility across GPUs and CPUs</li>
             </ul>
+            <ul class="plain" data-l="ar">
+              <li>أداء الحاسوب المضيف يحدّ من عدد المستخدمين</li>
+              <li>زمن الاستجابة عبر الشبكة</li>
+              <li>أمان خدمة مشتركة</li>
+              <li>حجم النموذج مقابل الذاكرة</li>
+              <li>توافق العتاد بين كروت الشاشة والمعالجات</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final call to action -->
+    <section class="section">
+      <div class="wrap">
+        <div class="final-cta">
+          <h2><span data-l="en">Ready to try it?</span><span data-l="ar">جاهز للتجربة؟</span></h2>
+          <p data-l="en">Open the app on your phone and type the pairing key shown on the AI computer.</p>
+          <p data-l="ar">افتح التطبيق على هاتفك واكتب مفتاح الاقتران الظاهر على حاسوب الذكاء الاصطناعي.</p>
+          <div class="cta-row">
+            <a class="btn primary big" href="/app"><span data-l="en">Open the app</span><span data-l="ar">افتح التطبيق</span> <span class="fwd" aria-hidden="true">→</span></a>
+            <a class="btn big" href="/admin"><span data-l="en">Manage your computer</span><span data-l="ar">أدِر حاسوبك</span></a>
           </div>
         </div>
       </div>
@@ -371,8 +497,8 @@ print(reply.choices[0].message.content)</code></pre>
 
   <footer class="site-footer">
     <div class="wrap footer-row">
-      <p><strong>Local AI Server</strong> — university project.</p>
-      <p class="small">Project code: MIT licence. llama.cpp: MIT. Qwen3.5 models: Apache-2.0 (GGUF quantizations by unsloth).</p>
+      <p><strong lang="en">Local AI Server</strong> — <span data-l="en">university project.</span><span data-l="ar">مشروع جامعي.</span></p>
+      <p class="small" dir="ltr">Project code: MIT. llama.cpp: MIT. Qwen models: Apache-2.0. Llama 3.2: Llama 3.2 Community License. Phi-4 mini: MIT.</p>
     </div>
   </footer>
   <script src="script.js"></script>
