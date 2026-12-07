@@ -47,3 +47,24 @@ Settings → Internet access → Use another cloud. A self-hosted cloud is set t
 - Device tokens, single-use pairing keys (8 characters, 5 minutes, 5 wrong tries) and host approval work as on the LAN. Key lookups
   are rate-limited per address. Rate limits and audit on the computer see each device's real address.
 - Management through the cloud needs the computer's admin key and the owner's permission (on by default).
+
+## Owner accounts (online dashboard)
+
+The online dashboard (`/admin`) has sign-in: an owner creates an account, opens "Open online dashboard" from the Miles app once, and
+saves that computer to the account; after that the computer is managed from any browser by signing in. Phones are unchanged (pairing key).
+Code: [accounts.js](accounts.js).
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | Postgres for accounts, sessions and saved computers (tables are created on start). Without it, accounts live in memory only. |
+| `ACCOUNT_SECRET` | 32+ random characters. Encrypts each saved computer's dashboard key (AES-256-GCM). Changing it makes saved computers ask to be re-added. |
+| `SEED_DEMO_ACCOUNTS` | `0` turns off the demo accounts in [seed/demo-accounts.json](seed/demo-accounts.json) (created once if missing; their computers are fake and offline). |
+
+Security: passwords are hashed with scrypt; the session is a random 256-bit token in an `HttpOnly; SameSite=Lax` cookie stored only as a
+SHA-256 hash; every account call and every account-authorised dashboard call must carry `X-Miles-Account: 1` (a cross-site page cannot add
+it); sign-in is rate-limited per network and per email; a computer is only saved after the key is checked with that computer.
+
+## Windows download
+
+The image builds `Miles-Setup.exe` from the same source (see the `win` stage in the Dockerfile) and serves it at `/download/windows`;
+`/download/info.json` gives its size and SHA-256 for the landing page.

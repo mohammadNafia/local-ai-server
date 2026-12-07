@@ -15,12 +15,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { WebSocketServer } = require('ws');
+const Accounts = require('./accounts');
 
 const PORT = Number(process.env.PORT || 8080);
 const JOIN_TOKEN = process.env.HOST_JOIN_TOKEN || '';      // optional: a private cloud only accepts PCs that know it
 const WEB_DIR = process.env.WEB_DIR || path.join(__dirname, 'public', 'web');          // DASHBOARD build (index.html, admin.html, assets/)
 const LANDING_DIR = process.env.LANDING_DIR || path.join(__dirname, 'public', 'landing'); // LANDING-PAGE
 const DOCS_DIR = process.env.DOCS_DIR || path.join(__dirname, 'public', 'docs');         // DOCS + README.md
+const DOWNLOAD_DIR = process.env.DOWNLOAD_DIR || path.join(__dirname, 'public', 'download'); // the Windows app, built from source with this image
+const WINDOWS_APP = 'Miles-Setup.exe';
 const MAX_BODY = 1_000_000;            // same limit as the server
 const MAX_IN_FLIGHT_PER_HOST = 64;
 const HEAD_TIMEOUT_MS = 15 * 60_000;   // non-streaming chat can take a while before the first byte
@@ -143,7 +146,43 @@ function sendFile(req, res, file, { html = false, immutable = false } = {}) {
   fs.createReadStream(file).pipe(res);
 }
 
+/** Size and SHA-256 of the Windows app, computed once (the landing page shows them next to the download button). */
+let downloadInfo;
+function windowsDownload() {
+  if (downloadInfo !== undefined) return downloadInfo;
+  const file = path.join(DOWNLOAD_DIR, WINDOWS_APP);
+  try {
+    const bytes = fs.readFileSync(file);
+    downloadInfo = { file, name: WINDOWS_APP, bytes: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex') };
+  } catch {
+    downloadInfo = null;
+  }
+  return downloadInfo;
+}
+
+function serveDownload(req, res, p) {
+  const info = windowsDownload();
+  if (p === '/download/info.json') {
+    res.writeHead(200, securityHeaders({ 'content-type': 'application/json', 'cache-control': 'no-cache' }));
+    return res.end(JSON.stringify(info ? { windows: { url: '/download/windows', name: info.name, bytes: info.bytes, sha256: info.sha256 } } : { windows: null }));
+  }
+  if (!info) {
+    res.writeHead(404, securityHeaders({ 'content-type': 'text/html; charset=utf-8' }));
+    return res.end('<!doctype html><title>Not available</title><p>The Windows app is not available on this server yet. <a href="/">Miles</a></p>');
+  }
+  res.writeHead(200, securityHeaders({
+    'content-type': 'application/vnd.microsoft.portable-executable',
+    'content-length': String(info.bytes),
+    'content-disposition': `attachment; filename="${info.name}"`,
+    'cache-control': 'no-cache',
+  }));
+  if (req.method === 'HEAD') return res.end();
+  fs.createReadStream(info.file).pipe(res);
+}
+
 function serveStatic(req, res, p) {
+  if (p === '/download/windows' || p === '/download/info.json') return serveDownload(req, res, p);
+  if (p === '/download' || p === '/download/') { res.writeHead(302, securityHeaders({ location: '/#download' })); return res.end(); }
   if (p === '/' || p === '/index.html') return sendFile(req, res, path.join(LANDING_DIR, 'index.html'), { html: true });
   if (p === '/brand' || p === '/brand.html') return sendFile(req, res, path.join(LANDING_DIR, 'brand.html'), { html: true });
   if (p === '/app' || p.startsWith('/app/') || p === '/pair' || p.startsWith('/pair/')) return sendFile(req, res, path.join(WEB_DIR, 'index.html'), { html: true });
@@ -183,7 +222,7 @@ function finish(host, id, status, message) {
   cleanup(host, id);
 }
 
-async function forward(req, res, hostId, rest) {
+async function forward(req, res, hostId, rest, extraHeaders = {}) {
   const host = hosts.get(hostId);
   if (!host) return error(res, 503, 'HOST_OFFLINE', 'The AI computer is switched off or not connected to the internet. Try again later.');
   if (host.pending.size >= MAX_IN_FLIGHT_PER_HOST) return error(res, 503, 'RELAY_BUSY', 'The server is busy. Try again in a moment.');
@@ -192,12 +231,32 @@ async function forward(req, res, hostId, rest) {
   const id = crypto.randomUUID();
   const headers = {};
   for (const [k, v] of Object.entries(req.headers)) if (FORWARD_REQUEST.has(k) && typeof v === 'string') headers[k] = v;
+  Object.assign(headers, extraHeaders);
   const timer = setTimeout(() => finish(host, id, 504, 'The AI computer did not answer in time.'), HEAD_TIMEOUT_MS);
   host.pending.set(id, { res, timer, headSent: false });
   res.on('close', () => {
     if (host.pending.has(id)) { send(host, { t: 'abort', id }); cleanup(host, id); }
   });
   send(host, { t: 'req', id, m: req.method, p: rest, h: headers, ip: clientIp(req), b: body.length ? body.toString('base64') : null });
+}
+
+/** A request the cloud itself sends to a PC (e.g. to check a dashboard key); resolves with {status, body}. */
+function askHost(hostId, method, rest, headers = {}, timeoutMs = 15_000) {
+  const host = hosts.get(hostId);
+  if (!host) return Promise.resolve({ status: 503, body: '' });
+  return new Promise((resolve) => {
+    const id = crypto.randomUUID();
+    const chunks = [];
+    let status = 502;
+    const sink = {
+      writeHead(s) { status = s; }, flushHeaders() {}, on() {},
+      write(b) { chunks.push(Buffer.from(b)); },
+      end(b) { if (b) chunks.push(Buffer.from(b)); cleanup(host, id); resolve({ status, body: Buffer.concat(chunks).toString('utf8') }); },
+    };
+    const timer = setTimeout(() => finish(host, id, 504, 'timeout'), timeoutMs);
+    host.pending.set(id, { res: sink, timer, headSent: false });
+    send(host, { t: 'req', id, m: method, p: rest, h: headers, ip: '127.0.0.1', b: null });
+  });
 }
 
 function onHostMessage(host, raw) {
@@ -250,17 +309,31 @@ async function resolveKey(req, res) {
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 
-const server = http.createServer((req, res) => {
+const accounts = Accounts.create({ readBody, json, error, clientIp, limited, isOnline: (id) => hosts.has(id), askHost });
+
+const server = http.createServer(async (req, res) => {
   const url = req.url || '/';
   const q = url.indexOf('?');
   const p = q < 0 ? url : url.slice(0, q);
 
   if (p === '/_lai/health') return json(res, 200, { ok: true, cloud: true, hostsOnline: hosts.size });
   if (p === '/api/resolve' && req.method === 'POST') return resolveKey(req, res);
+  if (p.startsWith('/api/account/')) {
+    try { await accounts.handle(req, res, p); } catch (e) { console.error('account:', e.message); if (!res.headersSent) error(res, 500, 'SERVER_ERROR', 'Something went wrong. Try again.'); }
+    return;
+  }
 
   // /h/<hostId>/api/… and /h/<hostId>/v1/… → that PC
   const m = /^\/h\/([a-z2-7]{12})(\/(?:api|v1)(?:\/.*)?)$/.exec(p);
-  if (m) return forward(req, res, m[1], m[2] + (q < 0 ? '' : url.slice(q)));
+  if (m) {
+    // a signed-in owner managing one of their saved computers: the cloud adds that computer's dashboard key
+    const extra = {};
+    if (m[2].startsWith('/api/admin') && !req.headers['x-admin-key']) {
+      const key = await accounts.adminKeyFor(req, m[1]);
+      if (key) extra['x-admin-key'] = key;
+    }
+    return forward(req, res, m[1], m[2] + (q < 0 ? '' : url.slice(q)), extra);
+  }
   if (/^\/(api|v1|h)(\/|$)/.test(p)) return error(res, 404, 'NOT_FOUND', 'Not found. Pair with an AI computer first.');
 
   if (req.method !== 'GET' && req.method !== 'HEAD') return error(res, 405, 'METHOD_NOT_ALLOWED', 'Method not allowed.');
@@ -316,4 +389,4 @@ setInterval(() => {
 server.headersTimeout = 30_000;
 server.requestTimeout = 0; // streaming answers stay open
 if (require.main === module) server.listen(PORT, () => console.log(`Local AI cloud listening on ${PORT}`));
-module.exports = { server, hostIdFor };
+module.exports = { server, hostIdFor, accounts };

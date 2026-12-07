@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#10202F">
   <link rel="icon" href="assets/miles-mark.svg" type="image/svg+xml">
   <script src="lang.js"></script>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261207">
 </head>
 <body>
   <!-- the Miles mark, drawn once and reused -->
@@ -45,7 +45,8 @@
       </nav>
       <div class="header-actions">
         <button class="lang-switch" type="button"><span data-l="en" lang="ar">العربية</span><span data-l="ar" lang="en">English</span></button>
-        <a class="btn small dark" href="/app"><span data-l="en">Open the app</span><span data-l="ar">افتح التطبيق</span></a>
+        <a class="btn small ghost hide-narrow" href="/admin"><span data-l="en">Sign in</span><span data-l="ar">تسجيل الدخول</span></a>
+        <a class="btn small dark" href="/download/windows" download data-download><svg class="dl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg><span data-l="en">Download</span><span data-l="ar">نزّل</span></a>
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu">☰</button>
       </div>
     </div>
@@ -70,9 +71,10 @@
           <p class="lede" data-l="ar">مايلز يحوّل حاسوبك اللي عندك أصلاً إلى ذكاء اصطناعي خاص بيك. موبايلك أو التابلت أو حاسوب ثاني يرتبط بمفتاح
             من 8 خانات ويحچي وياه من الغرفة الثانية أو من بلد ثاني. والنموذج ما يطلع من حاسوبك أبداً.</p>
           <div class="btn-row">
-            <a class="btn primary big" href="/app"><span data-l="en">Pair your phone</span><span data-l="ar">اربط موبايلك</span> <span class="go" aria-hidden="true">→</span></a>
-            <a class="btn ghost big" href="/admin"><span data-l="en">Manage your computer</span><span data-l="ar">أدِر حاسوبك</span></a>
+            <a class="btn primary big" href="/download/windows" download data-download><svg class="dl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg><span data-l="en">Download Miles for Windows</span><span data-l="ar">نزّل مايلز لويندوز</span></a>
+            <a class="btn ghost big" href="/app"><span data-l="en">Pair your phone</span><span data-l="ar">اربط موبايلك</span> <span class="go" aria-hidden="true">→</span></a>
           </div>
+          <p class="dl-meta"><span data-l="en">Free · Windows 10 or 11, 64-bit · <span data-dl-size>about 65 MB</span> · installs in one click, no administrator rights</span><span data-l="ar">مجاني · ويندوز 10 أو 11 (64-بت) · <span data-dl-size>حوالي 65 م.ب</span> · يتنصّب بضغطة وحدة وبدون صلاحيات مسؤول</span></p>
           <ul class="facts">
             <li><span data-l="en">The model stays on your PC</span><span data-l="ar">النموذج يبقى على حاسوبك</span></li>
             <li><span data-l="en">No AI subscription</span><span data-l="ar">بدون اشتراك</span></li>
@@ -115,6 +117,43 @@
       </div>
     </section>
 
+    <!-- Start here: the three ways in, for anyone who just received the link -->
+    <section id="start" class="section tone-white">
+      <div class="wrap">
+        <div class="head">
+          <div>
+            <p class="marker"><b>MI 00</b><span data-l="en">Start here</span><span data-l="ar">ابدأ من هنا</span></p>
+            <h2><span data-l="en">Pick your way in.</span><span data-l="ar">اختار طريقك.</span></h2>
+          </div>
+          <p class="lede" data-l="en">Someone sent you this link? One of these three is for you.</p>
+          <p class="lede" data-l="ar">أحد دزلك هذا الرابط؟ وحدة من هالثلاثة إلك.</p>
+        </div>
+        <ul class="paths">
+          <li data-reveal>
+            <span class="path-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>
+            <h3><span data-l="en">I have a computer</span><span data-l="ar">عندي حاسوب</span></h3>
+            <p data-l="en">Download Miles for Windows. It installs itself, checks your hardware and suggests an AI model.</p>
+            <p data-l="ar">نزّل مايلز لويندوز. يتنصّب وحده، ويفحص جهازك، ويقترحلك نموذج ذكاء اصطناعي.</p>
+            <a class="btn primary" href="/download/windows" download data-download><svg class="dl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg><span data-l="en">Download for Windows</span><span data-l="ar">نزّل لويندوز</span></a>
+          </li>
+          <li data-reveal style="--i:1">
+            <span class="path-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span>
+            <h3><span data-l="en">I want to chat</span><span data-l="ar">أريد أحچي ويّا الذكاء</span></h3>
+            <p data-l="en">On your phone or any browser: open the app and type the pairing key shown on a Miles computer. Nothing to install.</p>
+            <p data-l="ar">من موبايلك أو أي متصفح: افتح التطبيق واكتب مفتاح الربط اللي يطلع على حاسوب مايلز. ما تحتاج تنصّب شي.</p>
+            <a class="btn dark" href="/app"><span data-l="en">Open the app</span><span data-l="ar">افتح التطبيق</span> <span class="go" aria-hidden="true">→</span></a>
+          </li>
+          <li data-reveal style="--i:2">
+            <span class="path-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+            <h3><span data-l="en">I manage a computer</span><span data-l="ar">أدير حاسوب</span></h3>
+            <p data-l="en">Sign in to the dashboard to manage your computers from anywhere: models, devices, approvals and settings.</p>
+            <p data-l="ar">سجّل دخولك للوحة التحكم وأدِر حواسيبك من أي مكان: النماذج، والأجهزة، والموافقات، والإعدادات.</p>
+            <a class="btn ghost" href="/admin"><span data-l="en">Open the dashboard</span><span data-l="ar">افتح لوحة التحكم</span></a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
     <!-- The route -->
     <section class="route-band tone-night" id="route">
       <div class="wrap">
@@ -150,25 +189,33 @@
         <div class="head">
           <div>
             <p class="marker"><b>MI 01</b><span data-l="en">How it works</span><span data-l="ar">شلون يشتغل</span></p>
-            <h2><span data-l="en">Three stops. No command line.</span><span data-l="ar">ثلاث محطات. بلا سطر أوامر.</span></h2>
+            <h2><span data-l="en">Four stops. No command line.</span><span data-l="ar">أربع محطات. بلا سطر أوامر.</span></h2>
           </div>
-          <p class="lede" data-l="en">Install Miles on the computer once. After that, every device you own is one key away from it.</p>
-          <p class="lede" data-l="ar">تنصّب مايلز على الحاسوب مرة وحدة. وبعدها كل جهاز عندك بينه وبين حاسوبك مفتاح واحد بس.</p>
+          <p class="lede" data-l="en">Install Miles on the computer once. After that, every device you own is one key away from it. Phones need nothing installed.</p>
+          <p class="lede" data-l="ar">تنصّب مايلز على الحاسوب مرة وحدة. وبعدها كل جهاز عندك بينه وبين حاسوبك مفتاح واحد بس. والموبايل ما يحتاج ينصّب أي شي.</p>
         </div>
         <ol class="steps">
-          <li data-reveal>
+          <li id="download" class="step-download" data-reveal>
+            <span class="km">KM 0</span>
+            <h3><span data-l="en">Download Miles on your computer</span><span data-l="ar">نزّل مايلز على حاسوبك</span></h3>
+            <p data-l="en">One file. Open it and choose <b>Yes</b>: it installs itself, adds a desktop icon and opens. If Windows shows “Windows protected your PC”, click <b>More info</b> → <b>Run anyway</b> (the app is not code-signed yet).</p>
+            <p data-l="ar">ملف واحد. افتحه واختار <b>Yes</b>: يتنصّب وحده، ويحط أيقونة على سطح المكتب، وينفتح. إذا طلعتلك رسالة «<bdi lang="en">Windows protected your PC</bdi>» اضغط <b><bdi lang="en">More info</bdi></b> وبعدها <b><bdi lang="en">Run anyway</bdi></b> (التطبيق بعده مو موقّع رقمياً).</p>
+            <a class="btn primary" href="/download/windows" download data-download><svg class="dl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg><span data-l="en">Download for Windows</span><span data-l="ar">نزّل لويندوز</span></a>
+            <p class="dl-hash" hidden><span data-l="en">SHA-256:</span><span data-l="ar">بصمة SHA-256:</span> <code data-dl-sha></code></p>
+          </li>
+          <li data-reveal style="--i:1">
             <span class="km">KM 1</span>
             <h3><span data-l="en">Choose a model</span><span data-l="ar">اختار نموذج</span></h3>
             <p data-l="en">Miles checks the processor, memory and graphics card and recommends a model for chat, for coding and for fast replies, with the reason in plain words. It also finds models you already have in Ollama, LM Studio or your own folders.</p>
             <p data-l="ar">مايلز يفحص المعالج والذاكرة وكرت الشاشة ويقترح نموذج للمحادثة وللبرمجة وللردود السريعة، ويگلك السبب بكلام واضح. ويلگى النماذج الموجودة عندك بـ Ollama أو LM Studio أو مجلداتك.</p>
           </li>
-          <li data-reveal style="--i:1">
+          <li data-reveal style="--i:2">
             <span class="km">KM 2</span>
             <h3><span data-l="en">Download it safely</span><span data-l="ar">نزّله بأمان</span></h3>
             <p data-l="en">The download starts only after you confirm its size and the free space. Real progress, pause and resume, and a SHA-256 check at the end: a damaged file is never loaded.</p>
             <p data-l="ar">التنزيل ما يبدي إلا بعد ما تأكد الحجم والمساحة الفارغة. تقدّم حقيقي، وإيقاف واستئناف، وفحص SHA-256 بالنهاية: الملف التالف ما ينفتح أبداً.</p>
           </li>
-          <li data-reveal style="--i:2">
+          <li data-reveal style="--i:3">
             <span class="km">KM 3</span>
             <h3><span data-l="en">Pair and ask, from anywhere</span><span data-l="ar">اربط واسأل، من أي مكان</span></h3>
             <p data-l="en">Open this site on your phone, type the pairing key (or scan the QR), and approve it on the computer. The answer streams back word by word.</p>
@@ -547,11 +594,12 @@ print(reply.choices[0].message.content)</code></pre>
       </svg>
       <div class="wrap">
         <h2><span data-l="en">The road is open. Bring your AI.</span><span data-l="ar">الطريق مفتوح. خذ ذكاءك وياك.</span></h2>
-        <p data-l="en">Open the app on your phone and type the pairing key shown on your computer.</p>
-        <p data-l="ar">افتح التطبيق على موبايلك واكتب مفتاح الربط اللي يطلع على حاسوبك.</p>
+        <p data-l="en">Download Miles on your computer, then open the app on your phone and type the pairing key it shows.</p>
+        <p data-l="ar">نزّل مايلز على حاسوبك، وبعدها افتح التطبيق على موبايلك واكتب مفتاح الربط اللي يطلعلك.</p>
         <div class="btn-row">
-          <a class="btn dark big" href="/app"><span data-l="en">Open the app</span><span data-l="ar">افتح التطبيق</span> <span class="go" aria-hidden="true">→</span></a>
-          <a class="btn ghost big" href="/admin"><span data-l="en">Manage your computer</span><span data-l="ar">أدِر حاسوبك</span></a>
+          <a class="btn dark big" href="/download/windows" download data-download><svg class="dl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg><span data-l="en">Download for Windows</span><span data-l="ar">نزّل لويندوز</span></a>
+          <a class="btn ghost big" href="/app"><span data-l="en">Open the app</span><span data-l="ar">افتح التطبيق</span> <span class="go" aria-hidden="true">→</span></a>
+          <a class="btn ghost big" href="/admin"><span data-l="en">Dashboard</span><span data-l="ar">لوحة التحكم</span></a>
         </div>
       </div>
     </section>
@@ -587,6 +635,6 @@ print(reply.choices[0].message.content)</code></pre>
       </div>
     </div>
   </footer>
-  <script src="script.js"></script>
+  <script src="script.js?v=20261207"></script>
 </body>
 </html>

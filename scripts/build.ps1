@@ -8,6 +8,7 @@
   3. Publishes the Local Hub as a self-contained Windows x64 app (no .NET install needed) to artifacts/LocalAIServer.
   4. Optionally bundles the pinned llama.cpp engine zip for offline installs (-BundleEngine; checksum verified).
   5. Zips the package to artifacts/LocalAIServer-win-x64.zip.
+  6. Publishes the one-file download artifacts/Miles-Setup.exe: double-click it and it installs itself (the cloud image builds the same file).
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts/build.ps1
@@ -50,4 +51,11 @@ if ($BundleEngine) {
 $zip = Join-Path $root 'artifacts/LocalAIServer-win-x64.zip'
 if (Test-Path $zip) { Remove-Item $zip }
 Compress-Archive -Path "$out/*" -DestinationPath $zip
-Write-Host "Done: $zip" -ForegroundColor Green
+Write-Host '== Single-file download (Miles-Setup.exe)' -ForegroundColor Cyan
+$single = Join-Path $root 'artifacts/single'
+if (Test-Path $single) { Remove-Item -Recurse -Force $single }
+dotnet publish LOCAL-HUB/src/Hub -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true `
+  -p:EnableCompressionInSingleFile=true -p:DebugType=none -o $single; if ($LASTEXITCODE) { throw 'single-file publish failed' }
+Move-Item -Force (Join-Path $single 'LocalAIServer.exe') (Join-Path $root 'artifacts/Miles-Setup.exe')
+Remove-Item -Recurse -Force $single
+Write-Host "Done: $zip and artifacts/Miles-Setup.exe" -ForegroundColor Green

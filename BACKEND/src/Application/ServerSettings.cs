@@ -5,7 +5,7 @@ namespace LocalAiServer.Application;
 /// <summary>Host-editable settings, persisted in the database. Values are validated before they are saved.</summary>
 public sealed record ServerSettings
 {
-    public string ServerName { get; init; } = "Local AI Server";
+    public string ServerName { get; init; } = "Miles";
     /// <summary>When true, a device presenting a valid pairing code joins without the host pressing Approve.</summary>
     public bool AutoApprovePairing { get; init; }
     /// <summary>How many generations may run at the same time. 1 keeps a laptop responsive; more needs a strong GPU.</summary>

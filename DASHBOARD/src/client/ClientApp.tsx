@@ -182,6 +182,11 @@ function Pairing({ initialCode, notice, onPaired }: { initialCode: LinkCode | nu
           {busy ? t('client.connecting') : t('client.pair')}
         </button>
       </form>
+      {inCloud() && (
+        <p className="muted small" style={{ textAlign: 'center', marginTop: 16 }}>
+          {t('client.noComputer')} <a href="/#start">{t('client.getMiles')}</a> · <a href="/admin">{t('client.dashboardLink')}</a>
+        </p>
+      )}
     </div>
   );
 }

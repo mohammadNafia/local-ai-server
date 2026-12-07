@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using System.Diagnostics;
-using System.Drawing.Drawing2D;
 using LocalAiServer.Api;
 using LocalAiServer.Application;
 using LocalAiServer.Application.Abstractions;
@@ -11,98 +9,145 @@ using LocalAiServer.Application.Services;
 namespace LocalAiServer.Hub;
 
 /// <summary>
-/// The host window: status, the pairing QR (shared with the dashboard), approval prompts, Start/Stop AI and "Open dashboard".
-/// Everything technical (models, settings, logs) lives in the dashboard; this window stays simple on purpose.
+/// The host window. It answers the three questions a new owner has, in order: is this computer online, is there an AI model (and what to do
+/// if not), and how do I connect my phone (address + key + QR, with approvals right here). Everything technical lives in the dashboard.
+/// Arabic or English (right-to-left for Arabic), in the Miles colours.
 /// </summary>
 internal sealed class HubForm : Form
 {
-    private static readonly Color Accent = Color.FromArgb(15, 118, 110);
-    private static readonly Color Ink = Color.FromArgb(28, 33, 38);
-    private static readonly Color Muted = Color.FromArgb(96, 104, 112);
-    private static readonly Color Canvas = Color.FromArgb(248, 248, 246);
+    // Miles identity: Night, Signal, Paper
+    private static readonly Color Night = Color.FromArgb(0x10, 0x20, 0x2F);
+    private static readonly Color Signal = Color.FromArgb(0xFF, 0x5B, 0x24);
+    private static readonly Color Paper = Color.FromArgb(0xF6, 0xF2, 0xEA);
+    private static readonly Color Muted = Color.FromArgb(0x5B, 0x66, 0x70);
+    private static readonly Color Ok = Color.FromArgb(0x1F, 0x8A, 0x4C);
+    private static readonly Color Line = Color.FromArgb(0xE3, 0xDC, 0xCF);
 
     private readonly WebApplication _app;
     private readonly bool _startMinimized;
     private readonly NotifyIcon _tray;
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 1000 };
-    private readonly Label _status = new() { AutoSize = true, ForeColor = Ink, Font = new Font("Segoe UI Semibold", 11f) };
-    private readonly Label _ai = new() { AutoSize = true, ForeColor = Muted, MaximumSize = new Size(380, 0) };
-    private readonly Label _devices = new() { AutoSize = true, ForeColor = Muted };
-    private readonly Label _addresses = new() { AutoSize = true, ForeColor = Muted, MaximumSize = new Size(380, 0) };
-    private readonly Button _startStop = MakeButton("Start AI", primary: true);
-    private readonly Button _dashboard = MakeButton("Open dashboard", primary: false);
-    private readonly FlowLayoutPanel _approvals = new() { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Dock = DockStyle.Top };
-    private readonly PictureBox _qr = new() { SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(260, 260), BackColor = Color.White };
-    private readonly Label _code = new() { AutoSize = true, ForeColor = Ink, Font = new Font("Consolas", 20f, FontStyle.Bold) };
-    private readonly Label _expires = new() { AutoSize = true, ForeColor = Muted };
-    private readonly Label _qrHint = new() { AutoSize = true, ForeColor = Muted, MaximumSize = new Size(280, 0) };
+
+    // live controls (kept across language switches; the layout around them is rebuilt)
+    private readonly Label _netDot = Dot(), _modelDot = Dot(), _devDot = Dot();
+    private readonly Label _net = Body(), _model = Body(), _devices = Body();
+    private readonly ProgressBar _progress = new() { Width = 340, Height = 8, Visible = false, Margin = new Padding(0, 4, 0, 0) };
+    private readonly Button _primary = MakeButton(primary: true);
+    private readonly Button _dashboard = MakeButton(primary: false);
+    private readonly Button _lang = MakeButton(primary: false);
+    private readonly FlowLayoutPanel _approvals = new() { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true };
+    // the device-app address wraps instead of being cut off (the cloud address is long), and is always left-to-right
+    private readonly Label _address = new()
+    {
+        AutoSize = true, MaximumSize = new Size(300, 0), ForeColor = Night, BackColor = Paper, Padding = new Padding(8, 6, 8, 6),
+        Font = new Font("Segoe UI Semibold", 10.5f), RightToLeft = RightToLeft.No, Margin = new Padding(0, 4, 0, 4),
+    };
+    private readonly Button _copy = MakeButton(primary: false);
+    private readonly Label _code = new() { AutoSize = true, ForeColor = Night, Font = new Font("Consolas", 26f, FontStyle.Bold), RightToLeft = RightToLeft.No, Margin = new Padding(0, 2, 0, 0) };
+    private readonly Label _expires = Body();
+    private readonly PictureBox _qr = new() { SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(150, 150), BackColor = Color.White, Margin = new Padding(0, 4, 0, 0) };
+    private readonly Button _newCode = MakeButton(primary: false);
+
     private readonly HashSet<string> _announced = new();
     private PairingTicket? _ticket;
-    private bool _started;
-    private bool _quitting;
-    private bool _busy;
+    private string _primaryAction = "";
+    private bool _started, _quitting, _busy;
 
     public HubForm(WebApplication app, bool startMinimized)
     {
         _app = app;
         _startMinimized = startMinimized;
-        Text = "Local AI Server";
         Icon = AppIcon.Create();
-        BackColor = Canvas;
-        ClientSize = new Size(820, 560);
-        MinimumSize = new Size(760, 520);
+        BackColor = Paper;
+        ClientSize = new Size(900, 600);
+        MinimumSize = new Size(860, 560);
         StartPosition = FormStartPosition.CenterScreen;
-        Font = new Font("Segoe UI", 9.5f);
+        Font = new Font("Segoe UI", 9.75f);
 
-        _tray = new NotifyIcon { Icon = Icon, Text = "Local AI Server", Visible = true, ContextMenuStrip = BuildTrayMenu() };
+        _tray = new NotifyIcon { Icon = Icon, Text = "Miles", Visible = true };
         _tray.DoubleClick += (_, _) => ShowFromTray();
-        BuildLayout();
+        _tray.BalloonTipClicked += (_, _) => ShowFromTray();
         _timer.Tick += async (_, _) => await RefreshAsync();
-        _startStop.Click += async (_, _) => await StartStopAsync();
+        _primary.Click += async (_, _) => await PrimaryAsync();
         _dashboard.Click += (_, _) => OpenDashboard();
+        _newCode.Click += async (_, _) => await NewTicketAsync(force: true);
+        _copy.Click += (_, _) => { if (_address.Text.Length > 0) { Clipboard.SetText(_address.Text); _copy.Text = T.Get("btn.copied"); } };
+        _lang.Click += async (_, _) => { T.Toggle(); BuildLayout(); await RefreshAsync(); };
+        BuildLayout();
     }
 
-    private static Button MakeButton(string text, bool primary)
+    private static Label Dot() => new() { AutoSize = true, Text = "●", Font = new Font("Segoe UI", 12f), ForeColor = Line, Margin = new Padding(0, 0, 0, 0) };
+    private static Label Body() => new() { AutoSize = true, ForeColor = Muted, MaximumSize = new Size(380, 0), Margin = new Padding(0, 2, 0, 0) };
+
+    private static Button MakeButton(bool primary)
     {
         var b = new Button
         {
-            Text = text, AutoSize = true, Padding = new Padding(14, 6, 14, 6), FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand,
-            BackColor = primary ? Accent : Color.White, ForeColor = primary ? Color.White : Ink, Margin = new Padding(0, 0, 8, 0),
+            AutoSize = true, Padding = new Padding(14, 7, 14, 7), FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand,
+            BackColor = primary ? Signal : Color.White, ForeColor = primary ? Color.White : Night, Margin = new Padding(0, 0, 8, 0),
+            Font = new Font("Segoe UI Semibold", 9.75f),
         };
-        b.FlatAppearance.BorderColor = primary ? Accent : Color.FromArgb(210, 210, 205);
+        b.FlatAppearance.BorderColor = primary ? Signal : Night;
+        b.FlatAppearance.BorderSize = primary ? 0 : 1;
         return b;
     }
 
+    /// <summary>(Re)builds the window in the current language. The live controls above are re-parented, not recreated.</summary>
     private void BuildLayout()
     {
-        var title = new Label { Text = "Local AI Server", AutoSize = true, ForeColor = Ink, Font = new Font("Segoe UI Semibold", 18f), Margin = new Padding(0, 0, 0, 4) };
-        var subtitle = new Label
-        {
-            Text = "This computer runs the AI. Phones, tablets and other computers on the same Wi-Fi can use it after pairing.",
-            AutoSize = true, MaximumSize = new Size(380, 0), ForeColor = Muted, Margin = new Padding(0, 0, 0, 18),
-        };
-        var buttons = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(0, 14, 0, 14), WrapContents = false };
-        buttons.Controls.AddRange(new Control[] { _startStop, _dashboard });
-        var approvalsTitle = new Label { Text = "Waiting for approval", AutoSize = true, ForeColor = Ink, Font = new Font("Segoe UI Semibold", 10.5f), Margin = new Padding(0, 8, 0, 4) };
+        SuspendLayout();
+        foreach (Control c in Controls.Cast<Control>().ToList()) { Controls.Remove(c); }
+        Text = T.Get("app.name");
+        RightToLeft = T.Rtl ? RightToLeft.Yes : RightToLeft.No;
+        RightToLeftLayout = T.Rtl;
+        _tray.ContextMenuStrip?.Dispose();
+        _tray.ContextMenuStrip = BuildTrayMenu();
+        _dashboard.Text = T.Get("btn.dashboard");
+        _lang.Text = T.Get("lang");
+        _copy.Text = T.Get("btn.copy");
+        _newCode.Text = T.Get("btn.newCode");
+        _approvals.Tag = null; // re-render rows in the new language
 
-        var left = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(28, 24, 12, 16) };
-        foreach (var c in new Control[] { title, subtitle, _status, _ai, _devices, _addresses, buttons, approvalsTitle, _approvals })
-        {
-            if (c.Margin == Padding.Empty || c.Margin == new Padding(3)) c.Margin = new Padding(0, 2, 0, 2);
-            left.Controls.Add(c);
-        }
-        _approvals.Controls.Add(new Label { Text = "No devices are waiting.", AutoSize = true, ForeColor = Muted });
+        var title = new Label { Text = T.Get("app.name"), AutoSize = true, ForeColor = Night, Font = new Font("Segoe UI Semibold", 22f), Margin = new Padding(0, 0, 0, 2) };
+        var subtitle = new Label { Text = T.Get("app.subtitle"), AutoSize = true, MaximumSize = new Size(420, 0), ForeColor = Muted, Margin = new Padding(0, 0, 0, 16) };
 
+        var left = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(28, 22, 12, 16) };
+        var head = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0) };
+        head.Controls.AddRange([title, _lang]);
+        _lang.Margin = new Padding(16, 8, 0, 0);
+        left.Controls.Add(head);
+        left.Controls.Add(subtitle);
+        left.Controls.Add(Step(_netDot, "step.internet", _net));
+        left.Controls.Add(Step(_modelDot, "step.model", _model, _progress));
+        left.Controls.Add(Step(_devDot, "step.devices", _devices));
+
+        var buttons = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(0, 10, 0, 14), WrapContents = false };
+        buttons.Controls.AddRange([_primary, _dashboard]);
+        left.Controls.Add(buttons);
+        left.Controls.Add(new Label { Text = T.Get("approvals.title"), AutoSize = true, ForeColor = Night, Font = new Font("Segoe UI Semibold", 11f), Margin = new Padding(0, 4, 0, 4) });
+        left.Controls.Add(_approvals);
+
+        // the "connect your phone" card
         var card = new FlowLayoutPanel
         {
-            FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, BackColor = Color.White, Padding = new Padding(20),
-            Margin = new Padding(0, 24, 28, 0),
+            FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, BackColor = Color.White, Padding = new Padding(22, 18, 22, 18),
+            Margin = new Padding(0, 22, 28, 0),
         };
-        var scan = new Label { Text = "Scan from your device", AutoSize = true, ForeColor = Ink, Font = new Font("Segoe UI Semibold", 12f), Margin = new Padding(0, 0, 0, 8) };
-        var newCode = MakeButton("New code", primary: false);
-        newCode.Margin = new Padding(0, 10, 0, 0);
-        newCode.Click += async (_, _) => await NewTicketAsync(force: true);
-        card.Controls.AddRange(new Control[] { scan, _qr, _qrHint, _code, _expires, newCode });
+        card.Paint += (_, e) => { using var p = new Pen(Night, 1.5f); e.Graphics.DrawRectangle(p, 0, 0, card.Width - 1, card.Height - 1); };
+        _copy.Padding = new Padding(8, 2, 8, 2);
+        _copy.Margin = new Padding(0, 0, 0, 10);
+        card.Controls.AddRange(
+        [
+            new Label { Text = T.Get("pair.title"), AutoSize = true, ForeColor = Night, Font = new Font("Segoe UI Semibold", 14f), Margin = new Padding(0, 0, 0, 10) },
+            new Label { Text = T.Get("pair.step1"), AutoSize = true, ForeColor = Night },
+            _address, _copy,
+            new Label { Text = T.Get("pair.step2"), AutoSize = true, ForeColor = Night },
+            _code, _expires,
+            new Label { Text = T.Get("pair.step3"), AutoSize = true, ForeColor = Night, Margin = new Padding(0, 10, 0, 0) },
+            new Label { Text = T.Get("pair.orScan"), AutoSize = true, ForeColor = Muted, Margin = new Padding(0, 12, 0, 0) },
+            _qr, _newCode,
+        ]);
+        _newCode.Margin = new Padding(0, 10, 0, 0);
 
         var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2 };
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -110,17 +155,30 @@ internal sealed class HubForm : Form
         grid.Controls.Add(left, 0, 0);
         grid.Controls.Add(card, 1, 0);
         Controls.Add(grid);
+        ResumeLayout(true);
+    }
+
+    /// <summary>One checklist row: a coloured dot, a heading and the live sentence (plus an optional progress bar).</summary>
+    private static Control Step(Label dot, string heading, Label body, Control? extra = null)
+    {
+        var text = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Margin = new Padding(8, 0, 0, 0) };
+        text.Controls.Add(new Label { Text = T.Get(heading), AutoSize = true, ForeColor = Night, Font = new Font("Segoe UI Semibold", 10.5f) });
+        text.Controls.Add(body);
+        if (extra is not null) text.Controls.Add(extra);
+        var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 0, 0, 12) };
+        row.Controls.AddRange([dot, text]);
+        return row;
     }
 
     private ContextMenuStrip BuildTrayMenu()
     {
-        var menu = new ContextMenuStrip();
-        menu.Items.Add("Show", null, (_, _) => ShowFromTray());
-        menu.Items.Add("Open dashboard", null, (_, _) => OpenDashboard());
-        menu.Items.Add("Open online dashboard", null, (_, _) => OpenOnlineDashboard(copyOnly: false));
-        menu.Items.Add("Copy online dashboard link (private)", null, (_, _) => OpenOnlineDashboard(copyOnly: true));
+        var menu = new ContextMenuStrip { RightToLeft = T.Rtl ? RightToLeft.Yes : RightToLeft.No };
+        menu.Items.Add(T.Get("tray.show"), null, (_, _) => ShowFromTray());
+        menu.Items.Add(T.Get("tray.dashboard"), null, (_, _) => OpenDashboard());
+        menu.Items.Add(T.Get("tray.online"), null, (_, _) => OpenOnlineDashboard(copyOnly: false));
+        menu.Items.Add(T.Get("tray.copyOnline"), null, (_, _) => OpenOnlineDashboard(copyOnly: true));
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Quit Local AI Server", null, async (_, _) => await QuitAsync());
+        menu.Items.Add(T.Get("tray.quit"), null, async (_, _) => await QuitAsync());
         return menu;
     }
 
@@ -133,7 +191,7 @@ internal sealed class HubForm : Form
             ShowInTaskbar = false;
             BeginInvoke(Hide);
         }
-        _status.Text = "Starting...";
+        _net.Text = T.Get("net.connecting");
         try
         {
             await _app.StartAsync();
@@ -141,7 +199,7 @@ internal sealed class HubForm : Form
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, "The server could not start:\n\n" + ex.Message + "\n\nIs another copy already using port 47800?", "Local AI Server",
+            MessageBox.Show(this, T.Get("start.failed") + "\n\n" + ex.Message + "\n\n" + T.Get("start.port"), T.Get("app.name"),
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             _quitting = true;
             Close();
@@ -161,39 +219,88 @@ internal sealed class HubForm : Form
         _busy = true;
         try
         {
-            var settings = await _app.Services.GetRequiredService<SettingsService>().GetAsync();
-            var coordinator = _app.Services.GetRequiredService<RuntimeCoordinator>();
-            var status = _app.Services.GetRequiredService<ServerStatusService>();
-            var catalog = _app.Services.GetRequiredService<IModelCatalog>();
-            var devices = await _app.Services.GetRequiredService<IDeviceRegistry>().ListAsync(CancellationToken.None);
-            var queue = _app.Services.GetRequiredService<InferenceQueue>();
+            var sp = _app.Services;
+            var settings = await sp.GetRequiredService<SettingsService>().GetAsync();
+            var coordinator = sp.GetRequiredService<RuntimeCoordinator>();
+            var catalog = sp.GetRequiredService<IModelCatalog>();
+            var remote = sp.GetRequiredService<IRemoteAccess>();
+            var devices = await sp.GetRequiredService<IDeviceRegistry>().ListAsync(CancellationToken.None);
+            var queue = sp.GetRequiredService<InferenceQueue>();
             var rt = coordinator.Status;
             var model = settings.ActiveModelId is { } id ? catalog.Find(id) : null;
 
-            _status.Text = $"● {settings.ServerName} is online";
-            _status.ForeColor = Color.FromArgb(21, 128, 61);
-            _ai.Text = rt.State switch
+            // 1. internet
+            (_net.Text, _netDot.ForeColor) = remote.State switch
             {
-                _ when model is null => "AI: no model installed yet. Open the dashboard and choose Fast, Balanced or Best Quality.",
-                RuntimeState.Ready => $"AI: ready, {model.DisplayName} model on {(rt.Accelerator == "GPU" ? rt.AcceleratorDevice : "the processor")}"
-                                      + (queue.Running + queue.Waiting > 0 ? $"  ·  running {queue.Running}, waiting {queue.Waiting}" : ""),
-                RuntimeState.Starting => $"AI: starting the {model.DisplayName} model...",
-                RuntimeState.Error => "AI: " + FriendlyErrors.For(rt.LastError ?? RuntimeErrors.InferenceFailed),
-                _ => $"AI: stopped ({model.DisplayName} model installed).",
+                "connected" => (T.Get("net.connected"), Ok),
+                "off" => (T.Get("net.off"), Muted),
+                "error" => (T.Get("net.error"), Signal),
+                _ => (T.Get("net.connecting"), Line),
             };
-            _startStop.Text = model is null ? "Choose a model" : rt.State is RuntimeState.Ready or RuntimeState.Starting ? "Stop AI" : "Start AI";
-            _startStop.Enabled = rt.State != RuntimeState.Starting;
-            _devices.Text = $"Paired devices: {devices.Count(d => d.IsActive)}";
-            var urls = status.Urls();
-            _addresses.Text = "Address: " + string.Join("  ·  ", urls.Take(1).Concat(urls.Where(u => u.Contains(".local:"))));
 
-            if (_ticket is null || !_app.Services.GetRequiredService<PairingService>().IsSessionOpen(_ticket.SessionId)) await NewTicketAsync(force: false);
+            // 2. model: a running download first (that is what the owner is waiting for), then the engine state
+            var job = (await sp.GetRequiredService<ModelService>().ListAsync(null, CancellationToken.None)).FirstOrDefault(v => v.Job is { IsActive: true });
+            var engineJob = coordinator.EngineJob is { IsActive: true } ej ? ej : null;
+            _progress.Visible = job is not null || engineJob is not null;
+            if (engineJob is not null && job is null)
+            {
+                _model.Text = T.Get("model.engine", ("pct", Pct(engineJob)));
+                _progress.Value = Pct(engineJob);
+                _modelDot.ForeColor = Signal;
+            }
+            else if (job?.Job is { } j)
+            {
+                _model.Text = j.Status == "verifying"
+                    ? T.Get("model.verifying", ("name", Name(job.Model)))
+                    : T.Get("model.downloading", ("name", Name(job.Model)), ("pct", Pct(j)), ("done", FormatSize(j.DoneBytes)), ("total", FormatSize(j.TotalBytes)));
+                _progress.Value = Pct(j);
+                _modelDot.ForeColor = Signal;
+            }
+            else if (model is null)
+            {
+                _model.Text = T.Get("model.none");
+                _modelDot.ForeColor = Signal;
+            }
+            else
+            {
+                var where = rt.Accelerator == "GPU" ? T.Get("model.gpu") : T.Get("model.cpu");
+                _model.Text = rt.State switch
+                {
+                    RuntimeState.Ready => T.Get("model.ready", ("name", Name(model)), ("where", where))
+                                          + (queue.Running + queue.Waiting > 0 ? T.Get("model.busy", ("r", queue.Running), ("w", queue.Waiting)) : ""),
+                    RuntimeState.Starting => T.Get("model.starting", ("name", Name(model))),
+                    RuntimeState.Error => FriendlyErrors.For(rt.LastError ?? RuntimeErrors.InferenceFailed),
+                    _ => T.Get("model.stopped", ("name", Name(model))),
+                };
+                _modelDot.ForeColor = rt.State == RuntimeState.Ready ? Ok : rt.State == RuntimeState.Error ? Signal : Line;
+            }
+            _primaryAction = model is null ? "choose" : rt.State is RuntimeState.Ready or RuntimeState.Starting ? "stop" : "start";
+            _primary.Text = T.Get("btn." + _primaryAction);
+            _primary.Enabled = rt.State != RuntimeState.Starting;
+
+            // 3. devices
+            var active = devices.Count(d => d.IsActive);
+            _devices.Text = active == 0 ? T.Get("devices.none") : T.Get("devices.some", ("n", active));
+            _devDot.ForeColor = active > 0 ? Ok : Line;
+
+            // the address the phone opens: the cloud device app, or the LAN address when internet access is off
+            var url = sp.GetRequiredService<ServerStatusService>().Urls().FirstOrDefault() ?? "";
+            if (_address.Text != url) { _address.Text = url; _copy.Text = T.Get("btn.copy"); }
+
+            if (_ticket is null || !sp.GetRequiredService<PairingService>().IsSessionOpen(_ticket.SessionId)) await NewTicketAsync(force: false);
             var left = _ticket!.ExpiresAt - DateTimeOffset.UtcNow;
-            _expires.Text = left > TimeSpan.Zero ? $"Code valid for {left.Minutes}:{left.Seconds:00}" : "Refreshing...";
+            _expires.Text = left > TimeSpan.Zero ? T.Get("pair.valid", ("m", left.Minutes), ("s", left.Seconds.ToString("00"))) : T.Get("pair.refreshing");
             RenderApprovals();
         }
         finally { _busy = false; }
     }
+
+    /// <summary>The catalog's built-in models by their dashboard names (Arabic in Arabic); added models keep their own name.</summary>
+    private static string Name(LocalAiServer.Domain.Catalog.ModelDefinition m) => T.Get("tier." + m.Id) is var n && n != "tier." + m.Id ? n : m.DisplayName;
+
+    private static int Pct(JobProgress j) => j.TotalBytes > 0 ? (int)Math.Clamp(j.DoneBytes * 100 / j.TotalBytes, 0, 100) : 0;
+
+    private static string FormatSize(long bytes) => bytes >= 1L << 30 ? $"{bytes / (double)(1L << 30):0.0} GB" : $"{bytes / (double)(1L << 20):0} MB";
 
     private async Task NewTicketAsync(bool force)
     {
@@ -201,13 +308,11 @@ internal sealed class HubForm : Form
         _ticket = force ? await pairing.StartSessionAsync("host") : await pairing.GetOrStartSessionAsync("host");
         var url = LocalAiServer.Api.Endpoints.AdminEndpoints.PairingUrl(_app.Services.GetRequiredService<ServerStatusService>().PreferredUrl(), _ticket.LinkCode,
             _app.Services.GetRequiredService<IRemoteAccess>().HostId);
-        var png = _app.Services.GetRequiredService<IQrCodeRenderer>().Png(url, 8);
+        var png = _app.Services.GetRequiredService<IQrCodeRenderer>().Png(url, 6);
         var old = _qr.Image;
         using (var ms = new MemoryStream(png)) _qr.Image = new Bitmap(Image.FromStream(ms));
         old?.Dispose();
         _code.Text = _ticket.ManualCode.Length == 8 ? _ticket.ManualCode[..4] + "-" + _ticket.ManualCode[4..] : _ticket.ManualCode;
-        var baseUrl = _app.Services.GetRequiredService<ServerStatusService>().Urls().FirstOrDefault() ?? new Uri(url).GetLeftPart(UriPartial.Authority);
-        _qrHint.Text = $"No camera? Open {baseUrl} on the device (anywhere in the world) and enter this pairing key:";
     }
 
     private void RenderApprovals()
@@ -218,53 +323,59 @@ internal sealed class HubForm : Form
         _approvals.Tag = ids;
         _approvals.SuspendLayout();
         _approvals.Controls.Clear();
-        if (pending.Count == 0) _approvals.Controls.Add(new Label { Text = "No devices are waiting.", AutoSize = true, ForeColor = Muted });
+        if (pending.Count == 0) _approvals.Controls.Add(new Label { Text = T.Get("approvals.none"), AutoSize = true, ForeColor = Muted });
         foreach (var p in pending)
         {
             var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = Color.White, Padding = new Padding(10, 8, 10, 8), Margin = new Padding(0, 0, 0, 6) };
             var label = new Label
             {
-                Text = $"“{p.DeviceName}” ({p.Platform}{(p.Address is null ? "" : ", " + p.Address)}) wants to connect",
-                AutoSize = true, MaximumSize = new Size(240, 0), ForeColor = Ink, Margin = new Padding(0, 6, 10, 0),
+                Text = T.Get("approvals.row", ("name", p.DeviceName), ("platform", p.Platform)),
+                AutoSize = true, MaximumSize = new Size(230, 0), ForeColor = Night, Margin = new Padding(0, 6, 10, 0),
             };
-            var approve = MakeButton("Approve", primary: true);
-            var deny = MakeButton("Deny", primary: false);
+            var approve = MakeButton(primary: true);
+            approve.Text = T.Get("btn.approve");
+            var deny = MakeButton(primary: false);
+            deny.Text = T.Get("btn.deny");
             approve.Click += async (_, _) => { await _app.Services.GetRequiredService<PairingService>().ApproveAsync(p.RequestId, "host"); await RefreshAsync(); };
             deny.Click += async (_, _) => { await _app.Services.GetRequiredService<PairingService>().DenyAsync(p.RequestId, "host"); await RefreshAsync(); };
-            row.Controls.AddRange(new Control[] { label, approve, deny });
+            row.Controls.AddRange([label, approve, deny]);
             _approvals.Controls.Add(row);
             if (_announced.Add(p.RequestId))
-                _tray.ShowBalloonTip(5000, "Device wants to connect", $"“{p.DeviceName}” is asking to use this computer's AI. Open Local AI Server to approve.", ToolTipIcon.Info);
+            {
+                _tray.ShowBalloonTip(8000, T.Get("approvals.balloonTitle"), T.Get("approvals.balloon", ("name", p.DeviceName)), ToolTipIcon.Info);
+                if (Visible) FlashWindow.Flash(this);
+            }
         }
         _approvals.ResumeLayout();
     }
 
-    private async Task StartStopAsync()
+    private async Task PrimaryAsync()
     {
-        var coordinator = _app.Services.GetRequiredService<RuntimeCoordinator>();
-        var settings = await _app.Services.GetRequiredService<SettingsService>().GetAsync();
-        if (settings.ActiveModelId is null)
+        if (_primaryAction == "choose")
         {
-            OpenDashboard(); // the AI page explains Fast / Balanced / Best Quality and asks before downloading
+            OpenDashboard("models"); // the Models page suggests a model for this computer and asks before downloading
             return;
         }
-        _startStop.Enabled = false;
+        var coordinator = _app.Services.GetRequiredService<RuntimeCoordinator>();
+        _primary.Enabled = false;
         try
         {
-            if (coordinator.Status.State is RuntimeState.Ready or RuntimeState.Starting) await coordinator.StopAsync("host", CancellationToken.None);
+            if (_primaryAction == "stop") await coordinator.StopAsync("host", CancellationToken.None);
             else await coordinator.StartAsync("host", CancellationToken.None);
         }
         catch (Exception e) when (e is RuntimeException or AppException)
         {
-            MessageBox.Show(this, e.Message, "Local AI Server", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, e.Message, T.Get("app.name"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         finally { await RefreshAsync(); }
     }
 
-    private void OpenDashboard()
+    private void OpenDashboard(string? page = null)
     {
         if (!_started) return;
-        Process.Start(new ProcessStartInfo(LocalAiServerApp.DashboardUrl(_app)) { UseShellExecute = true });
+        var url = LocalAiServerApp.DashboardUrl(_app);
+        if (page is not null) url = url.Replace("/admin#", $"/admin/{page}#");
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
     }
 
     /// <summary>The cloud dashboard for this computer. The link contains the admin key: whoever has it can manage this computer.</summary>
@@ -273,8 +384,7 @@ internal sealed class HubForm : Form
         if (!_started) return;
         if (LocalAiServerApp.OnlineDashboardUrl(_app) is not { } url)
         {
-            MessageBox.Show(this, "Internet access is off. Turn it on in the dashboard: Settings → Internet access.", "Local AI Server",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, T.Get("online.off"), T.Get("app.name"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
         if (!copyOnly)
@@ -283,8 +393,7 @@ internal sealed class HubForm : Form
             return;
         }
         Clipboard.SetText(url);
-        MessageBox.Show(this, "The private link to manage this computer from anywhere was copied.\n\nKeep it secret: anyone with it can manage this computer.",
-            "Local AI Server", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        MessageBox.Show(this, T.Get("online.copied"), T.Get("app.name"), MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     private void ShowFromTray()
@@ -302,7 +411,7 @@ internal sealed class HubForm : Form
             // closing the window keeps the server available to the devices; Quit is in the tray menu
             e.Cancel = true;
             Hide();
-            _tray.ShowBalloonTip(3000, "Still running", "Local AI Server keeps serving your devices. Right-click the tray icon to quit.", ToolTipIcon.None);
+            _tray.ShowBalloonTip(3000, T.Get("tray.stillRunning"), T.Get("tray.stillRunningBody"), ToolTipIcon.None);
             return;
         }
         base.OnFormClosing(e);
@@ -333,49 +442,19 @@ internal sealed class HubForm : Form
     }
 }
 
-/// <summary>"Start with Windows": an HKCU Run entry (per user, no administrator rights) that starts the hub minimised in the tray.</summary>
-internal static class Autostart
+/// <summary>Flashes the taskbar button so a waiting approval is noticed even when the window is behind others.</summary>
+internal static class FlashWindow
 {
-    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string Name = "LocalAIServer";
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct FLASHWINFO { public uint cbSize; public IntPtr hwnd; public uint dwFlags; public uint uCount; public uint dwTimeout; }
 
-    public static void Apply(bool enabled)
-    {
-        try
-        {
-            using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(RunKey);
-            if (enabled) key.SetValue(Name, $"\"{Environment.ProcessPath}\" --minimized");
-            else key.DeleteValue(Name, throwOnMissingValue: false);
-        }
-        catch (Exception e) when (e is UnauthorizedAccessException or IOException or System.Security.SecurityException) { }
-    }
-}
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool FlashWindowEx(ref FLASHWINFO info);
 
-/// <summary>The app icon, drawn in code (a rounded tile with three linked nodes: one computer serving several devices).</summary>
-internal static class AppIcon
-{
-    public static Icon Create()
+    public static void Flash(Form form)
     {
-        using var bmp = new Bitmap(64, 64);
-        using (var g = Graphics.FromImage(bmp))
-        {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            using var path = new GraphicsPath();
-            const int r = 14;
-            path.AddArc(0, 0, r * 2, r * 2, 180, 90);
-            path.AddArc(63 - r * 2, 0, r * 2, r * 2, 270, 90);
-            path.AddArc(63 - r * 2, 63 - r * 2, r * 2, r * 2, 0, 90);
-            path.AddArc(0, 63 - r * 2, r * 2, r * 2, 90, 90);
-            path.CloseFigure();
-            using var fill = new SolidBrush(Color.FromArgb(15, 118, 110));
-            g.FillPath(fill, path);
-            using var pen = new Pen(Color.White, 4f);
-            var hub = new PointF(32, 26);
-            foreach (var p in new[] { new PointF(14, 48), new PointF(32, 50), new PointF(50, 48) }) g.DrawLine(pen, hub, p);
-            using var white = new SolidBrush(Color.White);
-            g.FillEllipse(white, 22, 16, 20, 20);
-            foreach (var p in new[] { new PointF(14, 48), new PointF(32, 50), new PointF(50, 48) }) g.FillEllipse(white, p.X - 6, p.Y - 6, 12, 12);
-        }
-        return Icon.FromHandle(bmp.GetHicon());
+        var info = new FLASHWINFO { hwnd = form.Handle, dwFlags = 3 | 12, uCount = 5 }; // all + until foreground
+        info.cbSize = (uint)System.Runtime.InteropServices.Marshal.SizeOf(info);
+        FlashWindowEx(ref info);
     }
 }

@@ -32,6 +32,19 @@
     });
   });
 
+  // the Windows download: real size and checksum from the cloud (the page still works as a plain link without them)
+  if (location.protocol.indexOf('http') === 0 && window.fetch) {
+    fetch('/download/info.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (info) {
+      var w = info && info.windows;
+      if (!w) return;
+      var mb = Math.round(w.bytes / 1048576);
+      document.querySelectorAll('[data-dl-size]').forEach(function (el) {
+        el.textContent = el.closest('[data-l="ar"]') ? mb + ' م.ب' : mb + ' MB';
+      });
+      document.querySelectorAll('[data-dl-sha]').forEach(function (el) { el.textContent = w.sha256; el.closest('.dl-hash').hidden = false; });
+    }).catch(function () { /* offline or an old cloud: keep the defaults */ });
+  }
+
   var header = document.querySelector('.site-header');
   if (header) {
     var onScroll = function () { header.classList.toggle('scrolled', window.scrollY > 8); };

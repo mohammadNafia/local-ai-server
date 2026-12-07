@@ -6,6 +6,7 @@ import { getLang, translate, useI18n, type Key, type Vars } from '../shared/i18n
 
 const KEY = 'lai.adminKey';
 const HOST = 'lai.adminHost';
+const MODE = 'lai.adminMode'; // 'account': a signed-in owner's saved computer (the cloud adds the key); otherwise the key from the link
 
 /**
  * The host key arrives once in the URL fragment (#key=…, and in the cloud #host=…&key=…) from the Local AI Server app; it is kept for
@@ -13,6 +14,7 @@ const HOST = 'lai.adminHost';
  */
 export function takeAdminKey(): string | null {
   applyAdminLink(location.hash);
+  if (isAccountMode()) return 'account';
   const key = sessionStorage.getItem(KEY);
   if (!key || (inCloud() && !isHostId(sessionStorage.getItem(HOST)))) return null;
   return key;
@@ -25,6 +27,7 @@ export function applyAdminLink(text: string): boolean {
   const h = hash.get('host');
   if (!k || (inCloud() && !isHostId(h))) return false;
   sessionStorage.setItem(KEY, k);
+  sessionStorage.removeItem(MODE);
   if (isHostId(h)) sessionStorage.setItem(HOST, h);
   if (location.hash.includes('key=')) history.replaceState(null, '', location.pathname);
   return true;
@@ -33,13 +36,30 @@ export function applyAdminLink(text: string): boolean {
 export function signOutAdmin() {
   sessionStorage.removeItem(KEY);
   sessionStorage.removeItem(HOST);
+  sessionStorage.removeItem(MODE);
+}
+
+/** Cloud accounts: manage one of the signed-in owner's saved computers. */
+export function openAccountComputer(hostId: string) {
+  sessionStorage.removeItem(KEY);
+  sessionStorage.setItem(HOST, hostId);
+  sessionStorage.setItem(MODE, 'account');
+}
+
+export const isAccountMode = (): boolean => inCloud() && sessionStorage.getItem(MODE) === 'account' && isHostId(sessionStorage.getItem(HOST));
+
+/** The computer and key from a pasted or opened dashboard link (key mode), so a signed-in owner can save it to the account. */
+export function linkedComputer(): { hostId: string; key: string } | null {
+  const hostId = sessionStorage.getItem(HOST);
+  const key = sessionStorage.getItem(KEY);
+  return !isAccountMode() && isHostId(hostId) && key ? { hostId, key } : null;
 }
 
 /** '' on the AI computer, '/h/<hostId>' in the cloud. */
 export const adminBase = (): string => hostBase(sessionStorage.getItem(HOST));
 
 export function adminHeaders(): Record<string, string> {
-  return { 'X-Admin-Key': sessionStorage.getItem(KEY) ?? '' };
+  return isAccountMode() ? { 'X-Miles-Account': '1' } : { 'X-Admin-Key': sessionStorage.getItem(KEY) ?? '' };
 }
 
 let onForbidden: (() => void) | null = null;

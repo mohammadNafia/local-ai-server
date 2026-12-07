@@ -223,12 +223,21 @@ h3 { font-size: 1.15rem; line-height: 1.3; }
 @media (max-width: 800px) { .route { grid-template-columns: 1fr; gap: 28px; } .route::before { inset-inline-start: 19px; inset-inline-end: auto; top: 8px; bottom: 8px; border-block-start: 0; border-inline-start: 3px dashed var(--night-3); } .route li { padding-inline-start: 64px; } .post { position: absolute; inset-inline-start: 0; top: 0; } }
 
 /* ---- steps (milestones on a road) ---- */
-.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; counter-reset: s; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; counter-reset: s; }
 .steps li { background: var(--panel); border-radius: var(--r); padding: 28px 24px; box-shadow: 0 0 0 1px var(--line); position: relative; }
 .steps .km { display: inline-block; font-family: var(--font-num); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.08em; padding: 4px 10px 3px; border-radius: 6px 6px 2px 2px; background: var(--night); color: var(--paper); margin-block-end: 18px; direction: ltr; border-block-start: 4px solid var(--signal); }
 .steps h3 { margin-block-end: 8px; font-size: 1.25rem; }
 .steps p { color: var(--muted); margin: 0; }
-@media (max-width: 900px) { .steps { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .steps { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 700px) { .steps { grid-template-columns: 1fr; } }
+/* the download: first stop of the route, and its button in the hero, header and closing band */
+.step-download { box-shadow: 0 0 0 2px var(--signal) !important; scroll-margin-top: 96px; }
+.step-download .btn { margin-top: 18px; }
+.step-download b { color: var(--ink, var(--night)); }
+.dl-ic { inline-size: 1.15em; block-size: 1.15em; flex: none; margin-inline-end: 6px; }
+.dl-meta { margin: 14px 0 0; font-size: 0.9rem; color: var(--muted); }
+.dl-hash { margin: 12px 0 0; font-size: 0.78rem; color: var(--muted); overflow-wrap: anywhere; }
+.dl-hash code { font-size: 0.74rem; }
 
 /* ---- feature list ---- */
 .features { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border-radius: var(--r); overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
@@ -359,3 +368,15 @@ tbody th { font-weight: 700; white-space: nowrap; }
 /* reveal on scroll (only when JS runs) */
 .js [data-reveal] { opacity: 0; transform: translateY(18px); transition: opacity 0.8s var(--ease), transform 0.8s var(--ease); transition-delay: calc(var(--i, 0) * 80ms); }
 .js [data-reveal].in { opacity: 1; transform: none; }
+
+/* Start here: three ways in */
+.paths { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.paths li { background: var(--panel); border-radius: var(--r); padding: 28px 24px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.paths li:first-child { box-shadow: 0 0 0 2px var(--signal); }
+.paths h3 { margin: 0; font-size: 1.25rem; }
+.paths p { color: var(--muted); margin: 0 0 auto; }
+.paths .btn { margin-top: 14px; }
+.path-ic { inline-size: 44px; block-size: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--night); color: var(--paper); }
+.path-ic svg { inline-size: 22px; block-size: 22px; }
+@media (max-width: 900px) { .paths { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .hide-narrow { display: none; } }

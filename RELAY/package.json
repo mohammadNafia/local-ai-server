@@ -2,10 +2,10 @@
   "name": "local-ai-relay",
   "version": "1.0.0",
   "private": true,
-  "description": "Internet relay for Local AI Server: lets devices anywhere reach a host PC that dials out to it.",
+  "description": "Miles cloud: landing page, apps, owner accounts and the relay that lets devices anywhere reach a PC that dials out to it.",
   "main": "server.js",
   "license": "MIT",
   "engines": { "node": ">=20" },
   "scripts": { "start": "node server.js" },
-  "dependencies": { "ws": "^8.18.0" }
+  "dependencies": { "pg": "^8.13.1", "ws": "^8.18.0" }
 }

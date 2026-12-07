@@ -1,0 +1,58 @@
+{
+  "_note": "Fake demo accounts for the university demo. Created once on start-up if missing (SEED_DEMO_ACCOUNTS=0 turns this off). Their computers are fake and always offline. Never reuse these passwords anywhere.",
+  "accounts": [
+    {
+      "name": "أحمد عماد",
+      "email": "ahmed.demo@miles.test",
+      "password": "Miles-5yvxgCFmOs",
+      "computers": [
+        {
+          "name": "حاسوب البيت",
+          "hostId": "nlypefip3ey6"
+        },
+        {
+          "name": "لابتوب الجامعة",
+          "hostId": "uk3ik5nhxif6"
+        }
+      ]
+    },
+    {
+      "name": "سارة علي",
+      "email": "sara.demo@miles.test",
+      "password": "Miles-P24GpMMItD",
+      "computers": [
+        {
+          "name": "حاسوب المكتب",
+          "hostId": "px7eqrsuq3wn"
+        }
+      ]
+    },
+    {
+      "name": "مختبر الذكاء الاصطناعي",
+      "email": "lab.demo@miles.test",
+      "password": "Miles-RVOdGxRwSf",
+      "computers": [
+        {
+          "name": "خادم المختبر 1",
+          "hostId": "gu3ndt5judso"
+        },
+        {
+          "name": "خادم المختبر 2",
+          "hostId": "ngc6rbhzabei"
+        }
+      ]
+    },
+    {
+      "name": "Omar Hassan",
+      "email": "omar.demo@miles.test",
+      "password": "Miles-VqqOM7abNC",
+      "computers": []
+    },
+    {
+      "name": "Demo Reviewer",
+      "email": "reviewer.demo@miles.test",
+      "password": "Miles-s3VNjQOPy9",
+      "computers": []
+    }
+  ]
+}

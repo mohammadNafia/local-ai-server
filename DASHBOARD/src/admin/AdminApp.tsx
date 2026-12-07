@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
-import { applyAdminLink, setForbiddenHandler, signOutAdmin, takeAdminKey, usePoll } from './adminApi';
+import { useCallback, useEffect, useState } from 'react';
+import { isAccountMode, setForbiddenHandler, signOutAdmin, takeAdminKey, usePoll } from './adminApi';
+import * as Acct from './account';
+import { AccountGate, ComputersPage, SaveComputerBanner } from './AccountScreens';
 import { inCloud } from '../shared/cloud';
 import { useI18n, type Key } from '../shared/i18n';
 import { LangSwitch } from '../shared/LangSwitch';
@@ -30,8 +32,73 @@ export function AdminApp() {
   const [hasKey] = useState(() => !!takeAdminKey());
   const [forbidden, setForbidden] = useState(false);
   useEffect(() => setForbiddenHandler(() => setForbidden(true)), []);
-  if (!hasKey || forbidden) return inCloud() ? <CloudSignIn rejected={forbidden} /> : <NoAccess />;
+  if (inCloud()) return <CloudApp />;
+  if (!hasKey || forbidden) return <NoAccess />;
   return <Shell />;
+}
+
+/**
+ * The online dashboard: an owner signs in (or creates an account), picks one of their saved computers and manages it. A private link
+ * from the Miles app still opens a computer directly, and offers to save it to the account.
+ */
+function CloudApp() {
+  const [access, setAccess] = useState(() => takeAdminKey()); // 'account', a key from a link, or null
+  const [me, setMe] = useState<Acct.Me | null | undefined>(undefined); // undefined while loading, null when signed out
+  const [notice, setNotice] = useState<Key | null>(null);
+  const [wantSignIn, setWantSignIn] = useState(false);
+
+  const loadMe = useCallback(async () => {
+    try {
+      setMe(await Acct.me());
+    } catch {
+      setMe(null); // signed out (or the cloud is unreachable: the sign-in page says so when used)
+    }
+  }, []);
+  useEffect(() => { loadMe(); }, [loadMe]);
+  // a dashboard link opened in a tab that already shows this page only changes the fragment
+  useEffect(() => {
+    const onHash = () => { if (location.hash.includes('key=')) { const k = takeAdminKey(); if (k) { setNotice(null); setAccess(k); } } };
+    addEventListener('hashchange', onHash);
+    return () => removeEventListener('hashchange', onHash);
+  }, []);
+  useEffect(() => setForbiddenHandler(() => {
+    // the computer refused the access: a saved key that no longer works, or a link that no longer works
+    setNotice(isAccountMode() ? 'acct.keyChanged' : 'cloud.rejected');
+    signOutAdmin();
+    setAccess(null);
+  }), []);
+
+  const signOut = async () => {
+    await Acct.logout().catch(() => {});
+    signOutAdmin();
+    setAccess(null);
+    setMe(null);
+    setNotice(null);
+  };
+  const toComputers = () => {
+    signOutAdmin();
+    setAccess(null);
+    setNotice(null);
+    loadMe();
+    history.pushState(null, '', '/admin');
+  };
+
+  if (me === undefined) return <div className="center-page"><div className="spinner" aria-hidden /></div>;
+
+  if (wantSignIn || (!access && !me))
+    return <AccountGate brand={<Brand />} notice={wantSignIn ? 'acct.signInToSave' : notice}
+      onSignedIn={() => { setWantSignIn(false); setNotice(null); loadMe(); }} />;
+
+  if (!access)
+    return <ComputersPage brand={<Brand />} me={me!} notice={notice} onChanged={(computers) => setMe({ ...me!, computers })}
+      onOpen={() => { setNotice(null); setAccess('account'); }} onSignOut={signOut} />;
+
+  return (
+    <Shell
+      top={access !== 'account' && <SaveComputerBanner signedIn={!!me} onSaved={() => { setAccess('account'); loadMe(); }} onWantSignIn={() => setWantSignIn(true)} />}
+      account={me ? { name: me.user.name, onComputers: toComputers, onSignOut: signOut } : undefined}
+    />
+  );
 }
 
 export function Brand() {
@@ -60,45 +127,9 @@ function NoAccess() {
   );
 }
 
-/** The online dashboard: the owner pastes the private link from the Local AI Server app (tray menu → "Copy online dashboard link"). */
-function CloudSignIn({ rejected }: { rejected: boolean }) {
-  const { t } = useI18n();
-  const [link, setLink] = useState('');
-  const [error, setError] = useState<Key | null>(rejected ? 'cloud.rejected' : null);
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    signOutAdmin();
-    if (applyAdminLink(link.trim())) location.reload();
-    else setError('cloud.notLink');
-  }
-  return (
-    <div className="center-page">
-      <form className="card panel stack" onSubmit={submit}>
-        <div className="spread">
-          <Brand />
-          <LangSwitch />
-        </div>
-        <div>
-          <h1 style={{ fontSize: 26 }}>{t('cloud.title')}</h1>
-          <p className="muted">{t('cloud.body')}</p>
-        </div>
-        <label className="field">
-          <span>{t('cloud.field')}</span>
-          <input type="password" dir="ltr" autoComplete="off" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…/admin#host=…&key=…" />
-        </label>
-        {error && <div className="alert error">{t(error)}</div>}
-        <button className="btn primary block" type="submit" disabled={!link.trim()}>
-          {t('cloud.open')}
-        </button>
-        <p className="muted small">
-          {t('cloud.chatLink')} <a href="/app">{t('cloud.chatLinkA')}</a>
-        </p>
-      </form>
-    </div>
-  );
-}
+type AccountNav = { name: string; onComputers: () => void; onSignOut: () => void };
 
-function Shell() {
+function Shell({ top, account }: { top?: React.ReactNode; account?: AccountNav } = {}) {
   const { t } = useI18n();
   const [page, setPage] = useState<Page>(pageFromPath);
   const [menu, setMenu] = useState(false);
@@ -146,11 +177,21 @@ function Shell() {
           </button>
         ))}
         <div className="nav-foot">
+          {account && (
+            <div className="stack" style={{ gap: 6, marginBottom: 8 }}>
+              <span className="small">{t('acct.signedInAs', { name: account.name })}</span>
+              <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                <button className="btn quiet small" onClick={account.onComputers}>{t('acct.myComputers')}</button>
+                <button className="btn quiet small" onClick={account.onSignOut}>{t('acct.signOut')}</button>
+              </div>
+            </div>
+          )}
           <LangSwitch />
           <span>{t('nav.foot')}</span>
         </div>
       </nav>
       <main className={'main' + (page === 'chat' ? ' chat-page' : '')}>
+        {top}
         {page === 'overview' && <Overview go={go} />}
         {page === 'models' && <ModelsPage />}
         {page === 'devices' && <DevicesPage />}
