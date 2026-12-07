@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#10202F">
   <link rel="icon" href="assets/miles-mark.svg" type="image/svg+xml">
   <script src="lang.js"></script>
-  <link rel="stylesheet" href="styles.css?v=20261207">
+  <link rel="stylesheet" href="styles.css?v=20261207b">
 </head>
 <body>
   <!-- the Miles mark, drawn once and reused -->
@@ -28,6 +28,7 @@
     </defs>
   </svg>
 
+  <div class="progress" aria-hidden="true"><i></i></div>
   <a class="skip" href="#main"><span data-l="en">Skip to content</span><span data-l="ar">انتقل إلى المحتوى</span></a>
 
   <header class="site-header">
@@ -56,26 +57,28 @@
     <!-- Hero -->
     <section id="top" class="hero">
       <svg class="hero-road" viewBox="0 0 1440 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-        <path d="M-40 640 C 300 560, 420 420, 720 430 S 1180 300, 1500 120" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="18 14"/>
+        <path class="road-dash" d="M-40 640 C 300 560, 420 420, 720 430 S 1180 300, 1500 120" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="18 14"/>
+        <circle class="road-car" r="9" fill="#FF5B24"><animateMotion dur="11s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.45 0 0.25 1" path="M-40 640 C 300 560, 420 420, 720 430 S 1180 300, 1500 120"/></circle>
+        <circle class="road-car-ring" r="9" fill="none" stroke="#FF5B24" stroke-width="2"><animateMotion dur="11s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.45 0 0.25 1" path="M-40 640 C 300 560, 420 420, 720 430 S 1180 300, 1500 120"/></circle>
       </svg>
       <div class="wrap hero-grid">
         <div>
-          <p class="kicker"><span class="pin" aria-hidden="true"></span>
+          <p class="kicker" data-in="0"><span class="pin" aria-hidden="true"></span>
             <span data-l="en">Your computer's AI, on every device you carry</span><span data-l="ar">ذكاء حاسوبك، على كل جهاز تحمله</span></p>
-          <h1>
+          <h1 class="split" data-in="1">
             <span data-l="en">Go anywhere.<br><em>It goes with you.</em></span>
             <span data-l="ar">وين ما تروح،<br><em>يبقى وياك.</em></span>
           </h1>
-          <p class="lede" data-l="en">Miles turns the laptop or desktop you already own into your private AI. Your phone, tablet or another
+          <p class="lede" data-in="2" data-l="en">Miles turns the laptop or desktop you already own into your private AI. Your phone, tablet or another
             computer pairs with an 8-character key and talks to it from the next room or the next country. The model never leaves your computer.</p>
-          <p class="lede" data-l="ar">مايلز يحوّل حاسوبك اللي عندك أصلاً إلى ذكاء اصطناعي خاص بيك. موبايلك أو التابلت أو حاسوب ثاني يرتبط بمفتاح
+          <p class="lede" data-in="2" data-l="ar">مايلز يحوّل حاسوبك اللي عندك أصلاً إلى ذكاء اصطناعي خاص بيك. موبايلك أو التابلت أو حاسوب ثاني يرتبط بمفتاح
             من 8 خانات ويحچي وياه من الغرفة الثانية أو من بلد ثاني. والنموذج ما يطلع من حاسوبك أبداً.</p>
-          <div class="btn-row">
+          <div class="btn-row" data-in="3">
             <a class="btn primary big" href="/download/windows" download data-download><svg class="dl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg><span data-l="en">Download Miles for Windows</span><span data-l="ar">نزّل مايلز لويندوز</span></a>
             <a class="btn ghost big" href="/app"><span data-l="en">Pair your phone</span><span data-l="ar">اربط موبايلك</span> <span class="go" aria-hidden="true">→</span></a>
           </div>
-          <p class="dl-meta"><span data-l="en">Free · Windows 10 or 11, 64-bit · <span data-dl-size>about 65 MB</span> · installs in one click, no administrator rights</span><span data-l="ar">مجاني · ويندوز 10 أو 11 (64-بت) · <span data-dl-size>حوالي 65 م.ب</span> · يتنصّب بضغطة وحدة وبدون صلاحيات مسؤول</span></p>
-          <ul class="facts">
+          <p class="dl-meta" data-in="4"><span data-l="en">Free · Windows 10 or 11, 64-bit · <span data-dl-size>about 65 MB</span> · installs in one click, no administrator rights</span><span data-l="ar">مجاني · ويندوز 10 أو 11 (64-بت) · <span data-dl-size>حوالي 65 م.ب</span> · يتنصّب بضغطة وحدة وبدون صلاحيات مسؤول</span></p>
+          <ul class="facts" data-in="5">
             <li><span data-l="en">The model stays on your PC</span><span data-l="ar">النموذج يبقى على حاسوبك</span></li>
             <li><span data-l="en">No AI subscription</span><span data-l="ar">بدون اشتراك</span></li>
             <li><span data-l="en">Arabic &amp; English</span><span data-l="ar">عربي وإنجليزي</span></li>
@@ -83,7 +86,7 @@
         </div>
 
         <!-- illustration drawn in HTML: a trip ticket for one pairing, and the first answer -->
-        <figure class="trip" aria-hidden="true">
+        <figure class="trip" data-in="3" aria-hidden="true">
           <div class="ticket">
             <div class="ticket-top">
               <span class="t-brand"><svg style="--mark-line:#F6F2EA"><use href="#mark"/></svg>Miles</span>
@@ -116,6 +119,32 @@
         </figure>
       </div>
     </section>
+
+
+    <!-- The product, live: a window that straightens as you scroll -->
+    <section class="showcase" aria-label="Miles dashboard">
+      <div class="wrap">
+        <div class="frame showcase-frame">
+          <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span class="frame-url" dir="ltr">miles · /admin</span></div>
+          <div class="frame-screen"><img data-l="en" src="assets/shots/overview-en.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="The Miles dashboard home: AI running on the graphics card, 12 paired devices, 106 tokens per second today, memory and processor use."><img data-l="ar" src="assets/shots/overview-ar.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="الصفحة الرئيسية للوحة تحكم مايلز: الذكاء الاصطناعي يعمل على كرت الشاشة، 12 جهاز مرتبط، 106 رمز بالثانية اليوم، والذاكرة والمعالج."></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="marquee tone-night" aria-hidden="true">
+      <div class="marquee-track" dir="ltr">
+        <ul>
+          <li><span data-l="en">Runs on your graphics card</span><span data-l="ar">يشتغل على كرت الشاشة مالتك</span></li>
+          <li><b class="num">115</b> <span data-l="en">tokens per second</span><span data-l="ar">رمز بالثانية</span></li>
+          <li><span data-l="en">Arabic &amp; English</span><span data-l="ar">عربي وإنجليزي</span></li>
+          <li><span data-l="en">No AI subscription</span><span data-l="ar">بلا اشتراك</span></li>
+          <li><span data-l="en">One key per device</span><span data-l="ar">مفتاح لكل جهاز</span></li>
+          <li><span data-l="en">SHA-256 verified models</span><span data-l="ar">نماذج مفحوصة بـ SHA-256</span></li>
+          <li><span data-l="en">Works offline on your Wi-Fi</span><span data-l="ar">يشتغل بدون إنترنت على الواي فاي</span></li>
+          <li><span data-l="en">First word in about half a second</span><span data-l="ar">أول كلمة بحدود نص ثانية</span></li>
+        </ul>
+      </div>
+    </div>
 
     <!-- Start here: the three ways in, for anyone who just received the link -->
     <section id="start" class="section tone-white">
@@ -453,25 +482,74 @@ print(reply.choices[0].message.content)</code></pre>
       </div>
     </section>
 
-    <!-- Screenshots -->
-    <section id="screenshots" class="section tone-white">
+    <!-- Product tour: the window stays, the screens change as you scroll -->
+    <section id="screenshots" class="section tone-white tour">
       <div class="wrap">
         <div class="head">
           <div>
             <p class="marker"><b>MI 07</b><span data-l="en">On screen</span><span data-l="ar">على الشاشة</span></p>
-            <h2><span data-l="en">From the recorded test run.</span><span data-l="ar">من جولة الاختبار المسجّلة.</span></h2>
+            <h2><span data-l="en">The real app, today.</span><span data-l="ar">التطبيق الحقيقي، اليوم.</span></h2>
           </div>
-          <p class="lede" data-l="en">Captured during the recorded end-to-end test, before the Miles redesign.</p>
-          <p class="lede" data-l="ar">انلقطت أثناء اختبار التشغيل الكامل المسجّل، قبل تصميم مايلز الجديد.</p>
+          <p class="lede" data-l="en">Captured from the running app on 7 December 2026: Qwen3.5 2B on an RTX 4060 laptop. Nothing mocked up.</p>
+          <p class="lede" data-l="ar">انلقطت من التطبيق وهو شغّال بـ 7 كانون الأول 2026: نموذج Qwen3.5 2B على لابتوب بكرت RTX 4060. ولا شي مصطنع.</p>
         </div>
-        <div class="shots">
-          <figure class="shot wide" data-reveal><img src="assets/dashboard-overview.png" width="1440" height="900" loading="lazy" alt="Host dashboard overview: server online, model running on the GPU, paired devices, queue, speed, processor and memory."><figcaption><span data-l="en">Dashboard: server, model, devices and resources.</span><span data-l="ar">لوحة التحكم: الخادم والنموذج والأجهزة والموارد.</span></figcaption></figure>
-          <figure class="shot wide" data-reveal style="--i:1"><img src="assets/dashboard-ai.png" width="1440" height="900" loading="lazy" alt="Model page with model cards, install state and a recommendation for this computer."><figcaption><span data-l="en">Models: choose, download, verify and switch.</span><span data-l="ar">النماذج: اختار ونزّل وافحص وبدّل.</span></figcaption></figure>
-          <figure class="shot wide" data-reveal><img src="assets/dashboard-devices.png" width="1440" height="900" loading="lazy" alt="Devices page with the pairing QR code, pending approvals and the list of paired devices."><figcaption><span data-l="en">Devices: QR pairing, approvals, rename and revoke.</span><span data-l="ar">الأجهزة: ربط QR وموافقات وتسمية وإلغاء.</span></figcaption></figure>
-          <figure class="shot wide" data-reveal style="--i:1"><img src="assets/dashboard-usage.png" width="1440" height="900" loading="lazy" alt="Usage page with request counts, timings, tokens per second and an hourly chart."><figcaption><span data-l="en">Usage: requests, latency and speed.</span><span data-l="ar">الاستخدام: الطلبات والزمن والسرعة.</span></figcaption></figure>
-          <figure class="shot phone" data-reveal><img src="assets/client-pair.png" width="390" height="844" loading="lazy" alt="Phone pairing screen asking for a device name."><figcaption><span data-l="en">Phone: pairing.</span><span data-l="ar">الموبايل: الربط.</span></figcaption></figure>
-          <figure class="shot phone" data-reveal style="--i:1"><img src="assets/client-waiting.png" width="390" height="844" loading="lazy" alt="Phone screen waiting for the owner to approve the device."><figcaption><span data-l="en">Phone: waiting for approval.</span><span data-l="ar">الموبايل: ينتظر الموافقة.</span></figcaption></figure>
-          <figure class="shot phone" data-reveal style="--i:2"><img src="assets/client-chat.png" width="390" height="844" loading="lazy" alt="Phone chat with a streamed answer and its timing."><figcaption><span data-l="en">Phone: a streamed answer.</span><span data-l="ar">الموبايل: جواب فوري.</span></figcaption></figure>
+        <div class="tour-grid">
+          <ol class="tour-steps">
+          <li data-step="0" class="active">
+            <span class="tour-n">01 · <span data-l="en">Models</span><span data-l="ar">النماذج</span></span>
+            <h3><span data-l="en">Pick the right model, with reasons.</span><span data-l="ar">اختار النموذج الصح، ويّا السبب.</span></h3>
+            <p data-l="en">Miles reads this computer's memory, graphics card and disk, then suggests a model for chat, for coding and for quick answers. One click to download, verified when it lands.</p>
+            <p data-l="ar">مايلز يقرا ذاكرة الحاسوب وكرت الشاشة والقرص، ويقترح نموذج للمحادثة وللبرمجة وللأجوبة السريعة. ضغطة وحدة للتنزيل، وينفحص أول ما يوصل.</p>
+            <div class="tour-inline frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span class="frame-url" dir="ltr">miles · /admin</span></div><div class="frame-screen"><img data-l="en" src="assets/shots/models-en.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Models page: hardware detected automatically and recommended models per use, each with the reason."><img data-l="ar" src="assets/shots/models-ar.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="صفحة النماذج: العتاد مكتشف تلقائياً ونماذج مقترحة لكل استخدام ويّا السبب."></div></div>
+          </li>
+          <li data-step="1">
+            <span class="tour-n">02 · <span data-l="en">Devices</span><span data-l="ar">الأجهزة</span></span>
+            <h3><span data-l="en">Pair a phone in ten seconds.</span><span data-l="ar">اربط موبايل بعشر ثواني.</span></h3>
+            <p data-l="en">Show the QR code or the 8-character key, approve the request, done. Every device gets its own key, and removing one never affects the others.</p>
+            <p data-l="ar">اعرض رمز QR أو المفتاح من 8 خانات، وافق على الطلب، وخلصت. كل جهاز إله مفتاحه، وإزالة جهاز ما تأثر على البقية.</p>
+            <div class="tour-inline frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span class="frame-url" dir="ltr">miles · /admin</span></div><div class="frame-screen"><img data-l="en" src="assets/shots/devices-en.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Devices page: pairing QR code and key, and the list of paired devices."><img data-l="ar" src="assets/shots/devices-ar.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="صفحة الأجهزة: رمز QR ومفتاح الربط وقائمة الأجهزة المرتبطة."></div></div>
+          </li>
+          <li data-step="2">
+            <span class="tour-n">03 · <span data-l="en">Chat</span><span data-l="ar">المحادثة</span></span>
+            <h3><span data-l="en">Ask in Arabic. Answered at home.</span><span data-l="ar">اسأل بالعربي. والجواب من البيت.</span></h3>
+            <p data-l="en">Answers stream word by word from your own graphics card, with the timing under each one. History stays on the computer.</p>
+            <p data-l="ar">الأجوبة توصل كلمة بكلمة من كرت الشاشة مالتك، وتحت كل جواب توقيته. والسجل يبقى على الحاسوب.</p>
+            <div class="tour-inline frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span class="frame-url" dir="ltr">miles · /admin</span></div><div class="frame-screen"><img data-l="en" src="assets/shots/chat-en.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Chat page: an Arabic question and a streamed answer with its timing."><img data-l="ar" src="assets/shots/chat-ar.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="صفحة المحادثة: سؤال بالعربي وجواب فوري ويّا توقيته."></div></div>
+          </li>
+          <li data-step="3">
+            <span class="tour-n">04 · <span data-l="en">Usage</span><span data-l="ar">الاستخدام</span></span>
+            <h3><span data-l="en">See every trip it made.</span><span data-l="ar">شوف كل مشوار سواه.</span></h3>
+            <p data-l="en">Requests, first-word time, speed and waiting time for every device and model, measured on each request.</p>
+            <p data-l="ar">الطلبات، وزمن أول كلمة، والسرعة، ووقت الانتظار لكل جهاز ونموذج، تنقاس ويّا كل طلب.</p>
+            <div class="tour-inline frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span class="frame-url" dir="ltr">miles · /admin</span></div><div class="frame-screen"><img data-l="en" src="assets/shots/usage-en.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Usage page: requests, tokens, first-word time, speed and an hourly chart."><img data-l="ar" src="assets/shots/usage-ar.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="صفحة الاستخدام: الطلبات والرموز وزمن أول كلمة والسرعة ومخطط بالساعة."></div></div>
+          </li>
+          </ol>
+          <div class="tour-stage" aria-hidden="true">
+            <div class="frame tour-frame">
+              <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span class="frame-url" dir="ltr">miles · /admin</span></div>
+              <div class="frame-screen">
+            <div class="tour-shot on" data-shot="0"><img data-l="en" src="assets/shots/models-en.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Models page: hardware detected automatically and recommended models per use, each with the reason."><img data-l="ar" src="assets/shots/models-ar.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="صفحة النماذج: العتاد مكتشف تلقائياً ونماذج مقترحة لكل استخدام ويّا السبب."></div>
+            <div class="tour-shot" data-shot="1"><img data-l="en" src="assets/shots/devices-en.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Devices page: pairing QR code and key, and the list of paired devices."><img data-l="ar" src="assets/shots/devices-ar.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="صفحة الأجهزة: رمز QR ومفتاح الربط وقائمة الأجهزة المرتبطة."></div>
+            <div class="tour-shot" data-shot="2"><img data-l="en" src="assets/shots/chat-en.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Chat page: an Arabic question and a streamed answer with its timing."><img data-l="ar" src="assets/shots/chat-ar.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="صفحة المحادثة: سؤال بالعربي وجواب فوري ويّا توقيته."></div>
+            <div class="tour-shot" data-shot="3"><img data-l="en" src="assets/shots/usage-en.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="Usage page: requests, tokens, first-word time, speed and an hourly chart."><img data-l="ar" src="assets/shots/usage-ar.webp" width="2160" height="1350" loading="lazy" decoding="async" alt="صفحة الاستخدام: الطلبات والرموز وزمن أول كلمة والسرعة ومخطط بالساعة."></div>
+              </div>
+              <div class="tour-dots"><i class="on"></i><i></i><i></i><i></i></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pocket">
+          <div class="pocket-copy" data-reveal>
+            <p class="marker"><b>MI 07·B</b><span data-l="en">In your pocket</span><span data-l="ar">بجيبك</span></p>
+            <h2><span data-l="en">Type the key. Ask anything.</span><span data-l="ar">اكتب المفتاح. واسأل اللي تريده.</span></h2>
+            <p class="lede" data-l="en">The phone needs nothing installed: open the app in any browser, type the key once, and your computer answers from wherever you are.</p>
+            <p class="lede" data-l="ar">الموبايل ما يحتاج ينصّب شي: افتح التطبيق بأي متصفح، اكتب المفتاح مرة وحدة، وحاسوبك يجاوبك من وين ما چنت.</p>
+            <a class="btn dark" href="/app"><span data-l="en">Open the app</span><span data-l="ar">افتح التطبيق</span> <span class="go" aria-hidden="true">→</span></a>
+          </div>
+          <div class="phones">
+            <figure class="phone p1" data-reveal><div class="phone-body"><img data-l="en" src="assets/shots/phone-pair-en.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Phone: type the pairing key and a device name."><img data-l="ar" src="assets/shots/phone-pair-ar.webp" width="780" height="1688" loading="lazy" decoding="async" alt="الموبايل: اكتب مفتاح الربط واسم الجهاز."></div><figcaption><span data-l="en">1 · Pair</span><span data-l="ar">١ · اربط</span></figcaption></figure>
+            <figure class="phone p2" data-reveal style="--i:1"><div class="phone-body"><img data-l="en" src="assets/shots/phone-chat-en.webp" width="780" height="1688" loading="lazy" decoding="async" alt="Phone: a question answered by the home PC at 116 tokens per second."><img data-l="ar" src="assets/shots/phone-chat-ar.webp" width="780" height="1688" loading="lazy" decoding="async" alt="الموبايل: سؤال جاوبه حاسوب البيت بسرعة 116 رمز بالثانية."></div><figcaption><span data-l="en">2 · Ask</span><span data-l="ar">٢ · اسأل</span></figcaption></figure>
+          </div>
         </div>
       </div>
     </section>
@@ -635,6 +713,6 @@ print(reply.choices[0].message.content)</code></pre>
       </div>
     </div>
   </footer>
-  <script src="script.js?v=20261207"></script>
+  <script src="script.js?v=20261207b"></script>
 </body>
 </html>

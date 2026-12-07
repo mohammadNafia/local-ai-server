@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { ar, en, type Strings } from './strings';
 
 /**
@@ -117,9 +117,16 @@ export function formatDate(lang: Lang, iso: string | null | undefined): string {
   return new Date(iso).toLocaleDateString(locale(lang), { year: 'numeric', month: 'long', day: 'numeric' });
 }
 
-/** Everything a component needs for text: re-renders when the language changes. */
+/**
+ * Everything a component needs for text: re-renders when the language changes. The functions keep their identity while the language
+ * stays the same, so they are safe in hook dependency lists (a new `t` on every render once made the device app refetch in a loop).
+ */
 export function useI18n() {
   const lang = useSyncExternalStore(subscribe, getLang, getLang);
+  return useMemo(() => forLang(lang), [lang]);
+}
+
+function forLang(lang: Lang) {
   return {
     lang,
     dir: (lang === 'ar' ? 'rtl' : 'ltr') as 'rtl' | 'ltr',
