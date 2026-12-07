@@ -9,6 +9,7 @@ import { modelName } from './modelLogic';
 import { ModelDetails, Progress } from './parts';
 import { RecommendedTab } from './RecommendedTab';
 import { useHub, useLocalModels, useModels, useRecommendations, useSourceCheck } from './useModels';
+import { DownloadSimple, Play, Stop } from '../../shared/icons';
 
 type Tab = 'recommended' | 'discover' | 'local';
 
@@ -40,11 +41,11 @@ function RuntimeBar({ models }: { models: ReturnType<typeof useModels> }) {
       </div>
       {running ? (
         <button className="btn" disabled={!!models.busy} onClick={models.actions.stop}>
-          ■ {t('runtime.stop')}
+          <Stop weight="fill" /> {t('runtime.stop')}
         </button>
       ) : (
         <button className="btn primary" disabled={!!models.busy || !o.activeModelId} onClick={models.actions.start}>
-          ▶ {models.busy === 'runtime' ? t('runtime.starting.btn') : t('runtime.start')}
+          <Play weight="fill" /> {models.busy === 'runtime' ? t('runtime.starting.btn') : t('runtime.start')}
         </button>
       )}
     </div>
@@ -99,7 +100,7 @@ export function ModelsPage() {
         {(['recommended', 'discover', 'local'] as const).map((x) => (
           <button key={x} role="tab" aria-selected={tab === x} className={tab === x ? 'active' : ''} onClick={() => setTab(x)}>
             {t(('models.tab.' + x) as Key)}
-            {x === 'discover' && downloading > 0 && <span className="tab-count">↓ {downloading}</span>}
+            {x === 'discover' && downloading > 0 && <span className="tab-count"><DownloadSimple weight="bold" /> {downloading}</span>}
             {x === 'local' && foundCount > 0 && <span className="tab-count">{foundCount}</span>}
           </button>
         ))}

@@ -4,6 +4,7 @@ import type { ModelsResponse, ModelView, UseCaseChoice, UseCaseRecommendation } 
 import { modelName, recommendationReason } from './modelLogic';
 import { confirmDownload, Progress, USE_ICON } from './parts';
 import type { useModels, useRecommendations } from './useModels';
+import { Check, DownloadSimple, Lightbulb, Play } from '../../shared/icons';
 
 type Ask = Parameters<typeof confirmDownload>[1];
 type Models = ReturnType<typeof useModels>;
@@ -115,7 +116,7 @@ function Pick({ label, choice, view, data, models, ask, tradeKey }: {
       <div className="row">
         {installed ? (
           view.active && view.loaded ? (
-            <span className="badge ok">✓ {t('models.inUse')}</span>
+            <span className="badge ok"><Check weight="bold" /> {t('models.inUse')}</span>
           ) : (
             <button className="btn primary small" disabled={!!models.busy} onClick={() => models.actions.select(m.id, name)}>
               {models.busy === m.id ? t('models.using') : t('models.use')}
@@ -123,7 +124,15 @@ function Pick({ label, choice, view, data, models, ask, tradeKey }: {
           )
         ) : view.job?.isActive ? null : (
           <button className="btn sky small" disabled={!!models.busy} onClick={() => confirmDownload(i18n, ask, view, data, models)}>
-            {view.state === 'partial' ? '▶ ' + t('models.resume') : '↓ ' + t('models.download', { size: bytes(m.sizeBytes) })}
+            {view.state === 'partial' ? (
+              <>
+                <Play weight="fill" /> {t('models.resume')}
+              </>
+            ) : (
+              <>
+                <DownloadSimple weight="bold" /> {t('models.download', { size: bytes(m.sizeBytes) })}
+              </>
+            )}
           </button>
         )}
       </div>
@@ -143,7 +152,10 @@ function UseCaseCard({ rec, data, models, ask }: { rec: UseCaseRecommendation; d
     <section className={'uc-card ' + u} aria-labelledby={'uc-' + u}>
       <div className="uc-head">
         <span className="uc-icon" aria-hidden>
-          {USE_ICON[u] ?? '•'}
+          {(() => {
+            const UseIcon = USE_ICON[u] ?? Lightbulb;
+            return <UseIcon size={22} />;
+          })()}
         </span>
         <div>
           <h3 id={'uc-' + u} style={{ margin: 0 }}>
@@ -160,7 +172,7 @@ function UseCaseCard({ rec, data, models, ask }: { rec: UseCaseRecommendation; d
       {dl ? (
         <Pick label={t(inst ? 'rec.upgrade' : 'rec.download')} choice={dl} view={find(dl.modelId)} data={data} models={models} ask={ask} tradeKey={trade} />
       ) : (
-        inst && <p className="small" style={{ margin: 0 }}>✓ {t('rec.alreadyBest')}</p>
+        inst && <p className="small" style={{ margin: 0 }}><Check weight="bold" /> {t('rec.alreadyBest')}</p>
       )}
     </section>
   );

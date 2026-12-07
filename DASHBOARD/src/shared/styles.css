@@ -258,7 +258,12 @@ dialog::backdrop { background: rgba(16, 32, 47, 0.4); backdrop-filter: blur(2px)
 .nav button.nav-item.active { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line), var(--pop); }
 .nav button.nav-item.active::before { content: ''; position: absolute; inset-inline-start: -12px; top: 9px; bottom: 9px; width: 4px; border-start-end-radius: 4px; border-end-end-radius: 4px; background: var(--signal); }
 [dir='rtl'] .nav button.nav-item.active::before { border-radius: 4px 0 0 4px; }
-.nav-icon { width: 20px; text-align: center; flex: none; opacity: 0.85; }
+.nav-icon { width: 20px; display: inline-grid; place-items: center; flex: none; opacity: 0.85; font-size: 18px; }
+.nav-item.active .nav-icon { opacity: 1; }
+/* Phosphor icons inside text: sit on the text line, never shrink */
+svg[aria-hidden='true'] { flex: none; }
+.lang-globe { display: inline-grid; place-items: center; }
+.icon-btn { display: inline-grid; place-items: center; }
 .nav .nav-foot { margin-top: auto; padding: 12px 10px 4px; border-top: 1px dashed var(--line-strong); font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .main { overflow-y: auto; min-width: 0; }
 .main-inner { max-width: 1180px; padding: 30px 32px 56px; margin: 0 auto; }
@@ -339,7 +344,7 @@ dialog::backdrop { background: rgba(16, 32, 47, 0.4); backdrop-filter: blur(2px)
 .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
 .search { position: relative; flex: 1 1 320px; }
 .search input { padding-inline-start: 38px; border-radius: 12px; min-height: 46px; border-width: 1.5px; }
-.search::before { content: '⌕'; position: absolute; inset-inline-start: 14px; top: 50%; transform: translateY(-52%); color: var(--muted); font-size: 18px; pointer-events: none; }
+.search-icon { position: absolute; inset-inline-start: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 18px; pointer-events: none; }
 .filters select { width: auto; min-height: 40px; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .chip { border: 1.5px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13px; font-weight: 650; color: var(--ink-2); }

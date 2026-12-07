@@ -15,11 +15,12 @@ import {
   usesOf,
 } from './modelLogic';
 import type { useModels } from './useModels';
+import * as I from '../../shared/icons';
 
 type Ask = (a: { title: string; body?: string; ok: string; danger?: boolean }) => Promise<boolean>;
 type Models = ReturnType<typeof useModels>;
 
-export const USE_ICON: Record<string, string> = { chat: '💬', coding: '⌨', fast: '⚡', writing: '✎', reasoning: '◇' };
+export const USE_ICON: Record<string, I.IconType> = { chat: I.ChatCircleText, coding: I.Code, fast: I.Lightning, writing: I.PencilSimpleLine, reasoning: I.Lightbulb };
 
 export function UseTags({ m }: { m: ModelDef }) {
   const { t } = useI18n();
@@ -148,7 +149,7 @@ export function ModelActions({ v, data, models, ask, onDetails }: { v: ModelView
         <>
           {job?.status === 'downloading' && (
             <button className="btn" disabled={busy === m.id} onClick={() => actions.pause(m.id)}>
-              ❚❚ {t('models.pause')}
+              <I.Pause weight="fill" /> {t('models.pause')}
             </button>
           )}
           <button className="btn ghost" disabled={busy === m.id} onClick={() => actions.cancel(m.id)}>
@@ -158,7 +159,7 @@ export function ModelActions({ v, data, models, ask, onDetails }: { v: ModelView
       ) : v.state === 'installed' ? (
         <>
           {v.active && v.loaded ? (
-            <span className="badge ok">✓ {t('models.inUse')}</span>
+            <span className="badge ok"><I.Check weight="bold" /> {t('models.inUse')}</span>
           ) : (
             <button className="btn primary" disabled={!!busy} onClick={() => actions.select(m.id, name)}>
               {busy === m.id ? t('models.using') : t('models.use')}
@@ -187,7 +188,7 @@ export function ModelActions({ v, data, models, ask, onDetails }: { v: ModelView
       ) : v.state === 'partial' ? (
         <>
           <button className="btn primary" disabled={!!busy} onClick={() => confirmDownload(i18n, ask, v, data, models)}>
-            ▶ {t('models.resume')}
+            <I.Play weight="fill" /> {t('models.resume')}
           </button>
           <button className="btn ghost small" disabled={!!busy} onClick={() => actions.cancel(m.id)}>
             {t('models.cancelDl')}
@@ -199,7 +200,7 @@ export function ModelActions({ v, data, models, ask, onDetails }: { v: ModelView
           disabled={!!busy || v.fit?.suitability === 'tooLarge'}
           onClick={() => confirmDownload(i18n, ask, v, data, models)}
         >
-          ↓ {t('models.download', { size: bytes(m.sizeBytes) })}
+          <I.DownloadSimple weight="bold" /> {t('models.download', { size: bytes(m.sizeBytes) })}
         </button>
       )}
       {onDetails && (
@@ -235,7 +236,7 @@ export function ModelCard(props: { v: ModelView; data: ModelsResponse; models: M
             )}
           </div>
         </div>
-        {recommended && <span className="badge accent">★ {t('models.recommendedBadge')}</span>}
+        {recommended && <span className="badge accent"><I.Star weight="fill" /> {t('models.recommendedBadge')}</span>}
       </div>
       <UseTags m={m} />
       {modelDescription(m, lang) && <p className="desc">{modelDescription(m, lang)}</p>}
@@ -271,7 +272,7 @@ export function ModelDetails({ v, data, models, ask, onClose }: { v: ModelView; 
           <UseTags m={m} />
         </div>
         <button className="icon-btn" onClick={onClose} aria-label={t('common.close')}>
-          ✕
+          <I.X weight="bold" />
         </button>
       </div>
       <div className="stack" style={{ marginTop: 12 }}>

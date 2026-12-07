@@ -2,6 +2,7 @@ import { usePoll } from '../adminApi';
 import type { Page } from '../AdminApp';
 import { useI18n, type Key } from '../../shared/i18n';
 import { runtimeTone, type LocalModelsResponse, type OverviewData } from '../types';
+import { ArrowRight, Check } from '../../shared/icons';
 
 function Stat({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) {
   return (
@@ -36,7 +37,7 @@ function GetStarted({ o, go }: { o: OverviewData; go: (p: Page, hash?: string) =
             {steps.map((s, i) => (
               <div key={s.k} className={'step' + (s.done ? ' done' : i === current ? ' current' : '')}>
                 <span className="step-num" aria-hidden>
-                  {s.done ? '✓' : i + 1}
+                  {s.done ? <Check weight="bold" /> : i + 1}
                 </span>
                 <div>
                   <h3>
@@ -51,11 +52,11 @@ function GetStarted({ o, go }: { o: OverviewData; go: (p: Page, hash?: string) =
           <div className="row">
             {!hasModel ? (
               <button className="btn primary big" onClick={() => go('models')}>
-                {t('ov.start.cta')} <span className="fwd" aria-hidden>→</span>
+                {t('ov.start.cta')} <ArrowRight weight="bold" className="fwd" />
               </button>
             ) : (
               <button className="btn primary big" onClick={() => go('chat')}>
-                {t('ov.chatNow')} <span className="fwd" aria-hidden>→</span>
+                {t('ov.chatNow')} <ArrowRight weight="bold" className="fwd" />
               </button>
             )}
             <button className="btn" onClick={() => go('devices')}>

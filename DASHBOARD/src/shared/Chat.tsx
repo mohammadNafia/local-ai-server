@@ -4,6 +4,7 @@ import { streamChat, type ChatUsage } from './sse';
 import { FormattedText } from './Message';
 import { codeMessage, errorMessage } from './errors';
 import { useI18n, type Key } from './i18n';
+import { List } from './icons';
 
 export type Conversation = { id: string; title: string; modelId: string | null; createdAt: string; updatedAt: string };
 type Msg = { role: 'user' | 'assistant' | 'system'; content: string; status?: string; usage?: ChatUsage; error?: string; stopped?: boolean };
@@ -210,7 +211,7 @@ export function Chat({ backend, disabledReason }: { backend: ChatBackend; disabl
       <section className="chat-main">
         <div className="chat-toolbar">
           <button className="btn ghost chat-drawer-btn" onClick={() => setDrawer((d) => !d)}>
-            ☰ {t('chat.chats')}
+            <List weight="bold" /> {t('chat.chats')}
           </button>
           <span className="chat-title" dir="auto">{conversations.find((c) => c.id === current)?.title ?? t('chat.newTitle')}</span>
           {current && backend.clearUrl && (

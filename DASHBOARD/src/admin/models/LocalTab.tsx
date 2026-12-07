@@ -6,6 +6,7 @@ import type { LocalModel, LocalSource, ModelsResponse, ModelView } from '../type
 import { modelName } from './modelLogic';
 import { ModelActions, Progress, type confirmDownload } from './parts';
 import type { useLocalModels, useModels } from './useModels';
+import { ArrowClockwise } from '../../shared/icons';
 
 type Ask = Parameters<typeof confirmDownload>[1];
 type Models = ReturnType<typeof useModels>;
@@ -187,7 +188,7 @@ export function LocalTab({ data, models, local, ask, onDetails }: {
             {scan && <div className="small muted">{t('local.scanned', { when: relative(scan.scannedAt) })}</div>}
           </div>
           <button className="btn quiet small" onClick={local.rescan} disabled={local.scanning}>
-            ↻ {local.scanning ? t('local.scanning') : t('local.scan')}
+            <ArrowClockwise weight="bold" /> {local.scanning ? t('local.scanning') : t('local.scan')}
           </button>
         </div>
         {local.error && <div className="alert error">{local.error}</div>}

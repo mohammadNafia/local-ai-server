@@ -6,6 +6,7 @@ import { clearSession, guessDevice, loadSession, saveSession, type DeviceSession
 import { errorMessage } from '../shared/errors';
 import { useI18n } from '../shared/i18n';
 import { LangSwitch } from '../shared/LangSwitch';
+import { SignOut } from '../shared/icons';
 
 type ServerInfo = { name: string; model: { id: string; displayName: string; parameters: string } | null; runtime: string; ready: boolean; queue: { running: number; waiting: number } };
 
@@ -259,7 +260,7 @@ function Paired({ session, onSignOut }: { session: DeviceSession; onSignOut: (ms
         <div className="row">
           {status}
           <button className="btn ghost small" title={t('client.pairedAs', { name: session.deviceName })} onClick={() => confirm(t('client.forget')) && onSignOut(null)}>
-            <bdi>{session.serverName ?? t('client.server')}</bdi> ⏏
+            <bdi>{session.serverName ?? t('client.server')}</bdi> <SignOut weight="bold" className="fwd" />
           </button>
         </div>
       }

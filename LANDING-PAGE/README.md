@@ -10,6 +10,7 @@ and no external fonts, CDNs or trackers, so it works offline.
 
 Identity in one line: Paper `#F6F2EA` canvas, Night `#10202F` ink, Signal `#FF5B24` for the one primary action (Night text on it),
 a route mark (home square → M → signal dot), dashed road lines and mile-marker section numbers. No AI imagery.
+Icons: [Phosphor](https://phosphoricons.com) (MIT), the same set as the dashboard, as `<symbol id="ph-…">` in the page's hidden SVG defs.
 
 ## Open it
 

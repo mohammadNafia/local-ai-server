@@ -11,15 +11,16 @@ import { DevicesPage } from './pages/DevicesPage';
 import { HostChat } from './pages/HostChat';
 import { UsagePage } from './pages/UsagePage';
 import { SettingsPage } from './pages/SettingsPage';
+import * as I from '../shared/icons';
 
 const PAGES = [
-  ['overview', 'nav.overview', '⌂'],
-  ['models', 'nav.models', '◈'],
-  ['chat', 'nav.chat', '💬'],
-  ['devices', 'nav.devices', '▭'],
-  ['usage', 'nav.usage', '▥'],
-  ['settings', 'nav.settings', '⚙'],
-] as const satisfies readonly (readonly [string, Key, string])[];
+  ['overview', 'nav.overview', I.House],
+  ['models', 'nav.models', I.Stack],
+  ['chat', 'nav.chat', I.ChatCircleText],
+  ['devices', 'nav.devices', I.DeviceMobile],
+  ['usage', 'nav.usage', I.ChartBar],
+  ['settings', 'nav.settings', I.GearSix],
+] as const satisfies readonly (readonly [string, Key, I.IconType])[];
 export type Page = (typeof PAGES)[number][0];
 
 function pageFromPath(): Page {
@@ -152,13 +153,13 @@ function Shell({ top, account }: { top?: React.ReactNode; account?: AccountNav }
         <div className="row">
           <LangSwitch />
           <button className="btn quiet small" onClick={() => setMenu((m) => !m)} aria-expanded={menu}>
-            ☰ {t('nav.menu')}
+            <I.List weight="bold" /> {t('nav.menu')}
           </button>
         </div>
       </div>
       <nav className={'nav' + (menu ? ' open' : '')} aria-label={t('nav.label')}>
         <Brand />
-        {PAGES.map(([id, label, icon]) => (
+        {PAGES.map(([id, label, Icon]) => (
           <button
             key={id}
             className={'nav-item' + (page === id ? ' active' : '')}
@@ -166,7 +167,7 @@ function Shell({ top, account }: { top?: React.ReactNode; account?: AccountNav }
             aria-current={page === id ? 'page' : undefined}
           >
             <span className="nav-icon" aria-hidden>
-              {icon}
+              <Icon weight={page === id ? 'fill' : 'regular'} />
             </span>
             {t(label)}
             {id === 'devices' && waiting > 0 && (

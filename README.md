@@ -367,7 +367,7 @@ tests/          real end-to-end test (tests/e2e/e2e_test.py)
 | Streaming | Server-Sent Events; OpenAI-compatible `/v1` |
 | Cloud | Node.js relay on Railway, WebSocket tunnel, Docker |
 | Host app | Windows Forms tray app hosting the server in-process |
-| Web apps | React 19 + TypeScript + Vite, English and Arabic (RTL) |
+| Web apps | React 19 + TypeScript + Vite, English and Arabic (RTL), Phosphor icons |
 | Discovery | QR codes, mDNS / DNS-SD (own implementation) |
 | Testing | xUnit, Vitest, Playwright, Python end-to-end test |
 
@@ -401,6 +401,6 @@ tests/          real end-to-end test (tests/e2e/e2e_test.py)
 
 Released under the [MIT License](LICENSE).
 Third-party: llama.cpp (MIT) · Qwen3.5 and Qwen2.5-Coder (Apache-2.0) · Llama 3.2 (Llama 3.2 Community License) · Phi-4 mini (MIT) ·
-IBM Plex Sans Arabic (SIL OFL).
+IBM Plex Sans Arabic (SIL OFL) · Phosphor Icons (MIT).
 
 <p align="center"><sub>Made with care at Al-Nahrain University · <b>Miles</b>, your computer's AI wherever you go.</sub></p>

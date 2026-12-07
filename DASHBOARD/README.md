@@ -7,7 +7,9 @@ One React + TypeScript + Vite build with two pages, served by the backend from `
 | `index.html` — device client | `/`, `/pair` | phones, tablets, other PCs on the LAN | device token (`Authorization: Bearer …`) from pairing, kept in `localStorage` |
 | `admin.html` — host dashboard | `/admin`, `/admin/<page>` | the host computer only | `X-Admin-Key` (arrives once as `#key=…` from the Local AI Server app, kept in `sessionStorage`) |
 
-No UI library, no CDN, no web fonts: everything works offline on a local network.
+No UI library, no CDN, no web fonts: everything works offline on a local network. Icons come from one set,
+[Phosphor](https://phosphoricons.com) (`@phosphor-icons/react`, MIT), imported only through `src/shared/icons.tsx`: *regular* by default,
+*bold* for emphasis, *fill* for the active item.
 
 ## Structure
 

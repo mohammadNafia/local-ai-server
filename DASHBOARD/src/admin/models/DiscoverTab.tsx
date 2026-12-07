@@ -6,6 +6,7 @@ import type { HubRepoFiles, ModelsResponse, ModelView } from '../types';
 import { emptyFilters, filterModels, filtersActive, providers, sortForDiscover, USES, type Filters, type SizeBucket } from './modelLogic';
 import { ModelCard, type confirmDownload } from './parts';
 import type { useHub, useModels, useSourceCheck } from './useModels';
+import { ArrowClockwise, Check, MagnifyingGlass } from '../../shared/icons';
 
 type Ask = Parameters<typeof confirmDownload>[1];
 type Models = ReturnType<typeof useModels>;
@@ -26,7 +27,7 @@ function SourcesLine({ data, check }: { data: ModelsResponse; check: ReturnType<
       {status?.checkedAt && <span>{t('disc.checked', { when: relative(status.checkedAt) })}</span>}
       {status?.checkedAt && (issues ? <span className="badge warn">{t('disc.checkIssues', { n: issues })}</span> : <span className="badge ok">{t('disc.checkOk')}</span>)}
       <button className="btn quiet small" onClick={check.check} disabled={check.checking}>
-        ↻ {check.checking ? t('disc.checking') : t('disc.check')}
+        <ArrowClockwise weight="bold" /> {check.checking ? t('disc.checking') : t('disc.check')}
       </button>
       {check.error && <span className="badge err">{check.error}</span>}
     </div>
@@ -68,6 +69,7 @@ function HubSection({ hub, models }: { hub: ReturnType<typeof useHub>; models: M
         }}
       >
         <label className="search">
+          <MagnifyingGlass className="search-icon" />
           <span className="sr-only">{t('disc.hub.search')}</span>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('disc.hub.search')} dir="auto" maxLength={80} />
         </label>
@@ -115,7 +117,7 @@ function HubSection({ hub, models }: { hub: ReturnType<typeof useHub>; models: M
                             <span className="small muted">· {bytes(file.sizeBytes)}</span>
                           </span>
                           {added[k] ? (
-                            <span className="badge ok">✓ {t('local.added')}</span>
+                            <span className="badge ok"><Check weight="bold" /> {t('local.added')}</span>
                           ) : (
                             <button className="btn small" onClick={() => add(r.id, file.fileName)}>
                               + {t('disc.hub.add')}
@@ -154,6 +156,7 @@ export function DiscoverTab(props: {
     <div>
       <div className="filters">
         <label className="search">
+          <MagnifyingGlass className="search-icon" />
           <span className="sr-only">{t('common.search')}</span>
           <input type="search" value={f.query} onChange={(e) => set('query', e.target.value)} placeholder={t('disc.search')} dir="auto" />
         </label>
@@ -186,7 +189,7 @@ export function DiscoverTab(props: {
             </button>
           ))}
           <button className="chip" aria-pressed={f.fitsOnly} onClick={() => set('fitsOnly', !f.fitsOnly)}>
-            ✓ {t('disc.filter.fit')}
+            <Check weight="bold" /> {t('disc.filter.fit')}
           </button>
           <button className="chip" aria-pressed={f.arabicOnly} onClick={() => set('arabicOnly', !f.arabicOnly)}>
             {t('disc.filter.arabic')}
