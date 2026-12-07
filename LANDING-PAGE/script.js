@@ -1,5 +1,8 @@
-// Mobile menu and the English / Arabic switch. The page works without JavaScript (English, menu hidden on narrow screens).
+// Mobile menu, the English / Arabic switch, the header line on scroll and the reveal on scroll.
+// The page works without JavaScript (English, everything visible, menu hidden on narrow screens).
 (function () {
+  document.documentElement.classList.add('js');
+
   var button = document.querySelector('.nav-toggle');
   var nav = document.getElementById('site-nav');
   if (button && nav) {
@@ -12,10 +15,9 @@
     });
   }
 
-  var titles = {
-    en: 'Local AI Server — one computer, a private AI for every device',
-    ar: 'Local AI Server — حاسوب واحد، ذكاء اصطناعي خاص لكل أجهزتك',
-  };
+  var titles = document.body.dataset.page === 'brand'
+    ? { en: 'Miles — brand identity', ar: 'مايلز — الهوية البصرية' }
+    : { en: "Miles — wherever you go, your computer's AI goes with you", ar: 'مايلز — وين ما تروح، ذكاء حاسوبك وياك' };
   function apply(lang) {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -29,4 +31,23 @@
       apply(next);
     });
   });
+
+  var header = document.querySelector('.site-header');
+  if (header) {
+    var onScroll = function () { header.classList.toggle('scrolled', window.scrollY > 8); };
+    addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
+  var items = document.querySelectorAll('[data-reveal]');
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    items.forEach(function (el) { el.classList.add('in'); });
+    return;
+  }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  }, { rootMargin: '0px 0px -8% 0px' });
+  items.forEach(function (el) { io.observe(el); });
 })();

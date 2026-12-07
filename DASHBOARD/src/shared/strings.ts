@@ -4,7 +4,7 @@
  */
 export const en = {
   // ---- common
-  'app.name': 'Local AI Server',
+  'app.name': 'Miles',
   'app.tagline': 'Your own AI, running on this computer.',
   'common.loading': 'Loading…',
   'common.cancel': 'Cancel',
@@ -55,16 +55,16 @@ export const en = {
   'nav.waiting': '{n} waiting',
   'nav.foot': 'Host dashboard · this computer only',
   'nav.label': 'Dashboard',
-  'access.title': 'Open the dashboard from the Local AI Server app on this computer',
+  'access.title': 'Open the dashboard from the Miles app on this computer',
   'access.body':
-    'Management is only available on the host computer, through the link the Local AI Server app opens for you. Phones and other devices chat at the server’s main address after pairing.',
+    'Management is only available on the host computer, through the link the Miles app opens for you. Phones and other devices chat at the server’s main address after pairing.',
   'cloud.title': 'Manage your AI computer',
   'cloud.body':
-    'On the computer that runs Local AI Server, open the tray menu and choose Open online dashboard, or Copy online dashboard link and paste it here. The link is private: anyone who has it can manage that computer.',
+    'On the computer that runs Miles, open the tray menu and choose Open online dashboard, or Copy online dashboard link and paste it here. The link is private: anyone who has it can manage that computer.',
   'cloud.field': 'Private dashboard link',
   'cloud.open': 'Open dashboard',
   'cloud.rejected': 'This link no longer works, or managing from the online dashboard is switched off on that computer.',
-  'cloud.notLink': 'That is not a dashboard link. Copy it again from the Local AI Server app.',
+  'cloud.notLink': 'That is not a dashboard link. Copy it again from the Miles app.',
   'cloud.chatLink': 'Looking for the chat?',
   'cloud.chatLinkA': 'Open the device app',
 
@@ -312,7 +312,7 @@ export const en = {
   'local.title': 'Models on this computer',
   'local.sub':
     'Models this server manages, and models already installed by other apps. We only look in Ollama, LM Studio and the folders you add, and we never move, change or delete your files.',
-  'local.managed': 'Managed by Local AI Server',
+  'local.managed': 'Managed by Miles',
   'local.managedEmpty': 'No models downloaded yet.',
   'local.found': 'Found on this computer',
   'local.scan': 'Scan again',
@@ -471,7 +471,7 @@ export const en = {
   'set.name': 'Server name',
   'set.nameHint': 'Shown on devices and announced on the local network.',
   'set.startWin': 'Start with Windows',
-  'set.startWinHint': 'Open Local AI Server automatically when you sign in.',
+  'set.startWinHint': 'Open Miles automatically when you sign in.',
   'set.autoLoad': 'Load the model on start',
   'set.autoLoadHint': 'The AI is ready as soon as the server starts.',
   'set.network': 'Network and devices',
@@ -559,7 +559,7 @@ export const en = {
   'client.server': 'Server',
 
   // ---- errors (by code) and what to do next
-  'err.NETWORK': 'The Local AI Server could not be reached. Check that it is running and that this device is online, then try again.',
+  'err.NETWORK': 'Your Miles computer could not be reached. Check that it is running and that this device is online, then try again.',
   'err.UNAUTHORIZED': 'This device is not paired with the server. Scan the pairing QR code again.',
   'err.DEVICE_REVOKED': 'This device was removed by the server owner. Pair again to continue.',
   'err.QUEUE_FULL': 'The AI server is busy right now. Please try again in a moment.',
@@ -601,7 +601,7 @@ export const en = {
 export type Strings = typeof en;
 
 export const ar: Strings = {
-  'app.name': 'Local AI Server',
+  'app.name': 'Miles',
   'app.tagline': 'ذكاؤك الاصطناعي الخاص، يعمل على هذا الحاسوب.',
   'common.loading': 'جارٍ التحميل…',
   'common.cancel': 'إلغاء',
@@ -650,16 +650,16 @@ export const ar: Strings = {
   'nav.waiting': '{n} بانتظار الموافقة',
   'nav.foot': 'لوحة تحكم المضيف · هذا الحاسوب فقط',
   'nav.label': 'لوحة التحكم',
-  'access.title': 'افتح لوحة التحكم من تطبيق Local AI Server على هذا الحاسوب',
+  'access.title': 'افتح لوحة التحكم من تطبيق مايلز على هذا الحاسوب',
   'access.body':
-    'الإدارة متاحة فقط على الحاسوب المضيف، عبر الرابط الذي يفتحه لك تطبيق Local AI Server. أما الهواتف والأجهزة الأخرى فتتحدث مع الخادم على عنوانه الرئيسي بعد الاقتران.',
+    'الإدارة متاحة فقط على الحاسوب المضيف، عبر الرابط الذي يفتحه لك تطبيق مايلز. أما الهواتف والأجهزة الأخرى فتتحدث مع الخادم على عنوانه الرئيسي بعد الاقتران.',
   'cloud.title': 'أدِر حاسوب الذكاء الاصطناعي',
   'cloud.body':
-    'على الحاسوب الذي يشغّل Local AI Server، افتح قائمة شريط المهام واختر «فتح لوحة التحكم عبر الإنترنت»، أو انسخ رابط لوحة التحكم والصقه هنا. الرابط خاص: من يملكه يستطيع إدارة ذلك الحاسوب.',
+    'على الحاسوب الذي يشغّل مايلز، افتح قائمة شريط المهام واختر «فتح لوحة التحكم عبر الإنترنت»، أو انسخ رابط لوحة التحكم والصقه هنا. الرابط خاص: من يملكه يستطيع إدارة ذلك الحاسوب.',
   'cloud.field': 'رابط لوحة التحكم الخاص',
   'cloud.open': 'افتح لوحة التحكم',
   'cloud.rejected': 'هذا الرابط لم يعد يعمل، أو أن الإدارة عبر الإنترنت متوقفة على ذلك الحاسوب.',
-  'cloud.notLink': 'هذا ليس رابط لوحة تحكم. انسخه مجدداً من تطبيق Local AI Server.',
+  'cloud.notLink': 'هذا ليس رابط لوحة تحكم. انسخه مجدداً من تطبيق مايلز.',
   'cloud.chatLink': 'تبحث عن المحادثة؟',
   'cloud.chatLinkA': 'افتح تطبيق الأجهزة',
 
@@ -901,7 +901,7 @@ export const ar: Strings = {
   'local.title': 'النماذج على هذا الحاسوب',
   'local.sub':
     'النماذج التي يديرها هذا الخادم، والنماذج التي ثبّتتها تطبيقات أخرى. نبحث فقط في Ollama وLM Studio والمجلدات التي تضيفها، ولا ننقل ملفاتك أو نعدّلها أو نحذفها أبداً.',
-  'local.managed': 'يديرها Local AI Server',
+  'local.managed': 'يديرها مايلز',
   'local.managedEmpty': 'لم يُنزَّل أي نموذج بعد.',
   'local.found': 'موجودة على هذا الحاسوب',
   'local.scan': 'افحص مجدداً',
@@ -1055,7 +1055,7 @@ export const ar: Strings = {
   'set.name': 'اسم الخادم',
   'set.nameHint': 'يظهر على الأجهزة ويُعلَن عنه على الشبكة المحلية.',
   'set.startWin': 'التشغيل مع Windows',
-  'set.startWinHint': 'افتح Local AI Server تلقائياً عند تسجيل الدخول.',
+  'set.startWinHint': 'افتح مايلز تلقائياً عند تسجيل الدخول.',
   'set.autoLoad': 'حمّل النموذج عند التشغيل',
   'set.autoLoadHint': 'يكون الذكاء الاصطناعي جاهزاً فور تشغيل الخادم.',
   'set.network': 'الشبكة والأجهزة',
@@ -1141,7 +1141,7 @@ export const ar: Strings = {
   'client.pairedAs': 'مرتبط باسم {name}',
   'client.server': 'الخادم',
 
-  'err.NETWORK': 'تعذّر الوصول إلى Local AI Server. تأكد أنه يعمل وأن هذا الجهاز متصل، ثم حاول مجدداً.',
+  'err.NETWORK': 'تعذّر الوصول إلى مايلز. تأكد أنه يعمل وأن هذا الجهاز متصل، ثم حاول مجدداً.',
   'err.UNAUTHORIZED': 'هذا الجهاز غير مرتبط بالخادم. امسح رمز QR للاقتران مجدداً.',
   'err.DEVICE_REVOKED': 'أزال مالك الخادم هذا الجهاز. اربطه مجدداً للمتابعة.',
   'err.QUEUE_FULL': 'خادم الذكاء الاصطناعي مشغول الآن. حاول بعد لحظات.',

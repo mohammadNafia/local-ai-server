@@ -145,6 +145,7 @@ function sendFile(req, res, file, { html = false, immutable = false } = {}) {
 
 function serveStatic(req, res, p) {
   if (p === '/' || p === '/index.html') return sendFile(req, res, path.join(LANDING_DIR, 'index.html'), { html: true });
+  if (p === '/brand' || p === '/brand.html') return sendFile(req, res, path.join(LANDING_DIR, 'brand.html'), { html: true });
   if (p === '/app' || p.startsWith('/app/') || p === '/pair' || p.startsWith('/pair/')) return sendFile(req, res, path.join(WEB_DIR, 'index.html'), { html: true });
   if (p === '/admin' || p.startsWith('/admin/')) return sendFile(req, res, path.join(WEB_DIR, 'admin.html'), { html: true });
   if (p === '/README.md') { const f = fileIn(DOCS_DIR, '/README.md'); if (f) return sendFile(req, res, f); }
@@ -156,7 +157,7 @@ function serveStatic(req, res, p) {
   const landing = fileIn(LANDING_DIR, p);
   if (landing && !landing.endsWith('.html')) return sendFile(req, res, landing);
   res.writeHead(404, securityHeaders({ 'content-type': 'text/html; charset=utf-8' }));
-  res.end('<!doctype html><title>Not found</title><p>Not found. <a href="/">Local AI Server</a></p>');
+  res.end('<!doctype html><title>Not found</title><p>Not found. <a href="/">Miles</a></p>');
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------

@@ -1,10 +1,15 @@
 # LANDING-PAGE
 
-The presentation site for the Local AI Server university project: problem, how it works, architecture, security, local AI, device
-sharing, screenshots, measured results, technology, documentation links and the project description.
+The presentation site for **Miles** (مايلز), the university project formerly called Local AI Server: problem, how it works,
+architecture, security, local AI, device sharing, screenshots, measured results, technology, documentation links and the project
+description. `brand.html` is the identity guide (mark, colours, type, elements, voice); the cloud serves it at `/brand`.
 
-It is a plain static site — `index.html`, `styles.css`, a tiny `script.js` (mobile menu only) and `assets/`. No build step, no frameworks,
+It is a plain static site: `index.html`, `brand.html`, `styles.css`, a small `script.js` (menu, language switch, reveal on scroll)
+and `assets/` (screenshots, `miles-mark.svg`, and IBM Plex Sans Arabic under `assets/fonts/`, SIL OFL). No build step, no frameworks,
 and no external fonts, CDNs or trackers, so it works offline.
+
+Identity in one line: Paper `#F6F2EA` canvas, Night `#10202F` ink, Signal `#FF5B24` for the one primary action (Night text on it),
+a route mark (home square → M → signal dot), dashed road lines and mile-marker section numbers. No AI imagery.
 
 ## Open it
 

@@ -26,7 +26,7 @@ export async function request<T>(url: string, init: RequestInit & { headers?: Re
       headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...(init.headers ?? {}) },
     });
   } catch {
-    throw new ApiError(0, 'NETWORK', 'The Local AI Server could not be reached. Check your internet connection and try again.');
+    throw new ApiError(0, 'NETWORK', 'Miles could not reach your computer. Check your internet connection and try again.');
   }
   if (!res.ok) throw await readError(res);
   if (res.status === 204) return undefined as T;
